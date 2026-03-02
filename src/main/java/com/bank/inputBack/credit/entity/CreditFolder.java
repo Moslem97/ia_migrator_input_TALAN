@@ -21,7 +21,7 @@ public class CreditFolder {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // If Client is in another module, keep it as clientId (simple + safe)
+
     @Column(nullable = false)
     private Long clientId;
 
@@ -65,13 +65,13 @@ public class CreditFolder {
 
     @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<DocumentDossier> documents = new ArrayList<>();
+    private List<DocumentFolder> documents = new ArrayList<>();
 
     @PrePersist
     public void prePersist() {
         this.dateCreation = LocalDateTime.now();
         this.dateMiseAJour = LocalDateTime.now();
-        if (statutDossier == null) statutDossier = StatutDossier.BROUILLON;
+        if (statutDossier == null) statutDossier = FolderStatus.BROUILLON;
         if (etape1Complete == null) etape1Complete = false;
         if (etape2Complete == null) etape2Complete = false;
         if (etape3Complete == null) etape3Complete = false;
@@ -83,12 +83,12 @@ public class CreditFolder {
     }
 
     // Optional helpers (nice for consistency)
-    public void addDocument(DocumentDossier doc) {
+    public void addDocument(DocumentFolder doc) {
         documents.add(doc);
         doc.setDossier(this);
     }
 
-    public void removeDocument(DocumentDossier doc) {
+    public void removeDocument(DocumentFolder doc) {
         documents.remove(doc);
         doc.setDossier(null);
     }

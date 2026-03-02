@@ -2,7 +2,6 @@ package com.bank.inputBack.credit.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.time.LocalDateTime;
 
 @Getter @Setter
