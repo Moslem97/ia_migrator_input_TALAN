@@ -1,0 +1,219 @@
+package com.bank.inputBack.credit.service;
+
+import com.bank.inputBack.common.exception.ResourceNotFoundException;
+import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
+import com.bank.inputBack.credit.dto.CreditFolderRequest;
+import com.bank.inputBack.credit.dto.CreditFolderResponse;
+import com.bank.inputBack.credit.entity.CreditFolder;
+import com.bank.inputBack.credit.enums.CreditType;
+import com.bank.inputBack.credit.enums.FolderStatus;
+import com.bank.inputBack.credit.repository.CreditFolderRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CreditFolderServiceTest {
+
+    @Mock
+    private CreditFolderRepository creditFolderRepository;
+
+    @InjectMocks
+    private CreditFolderService creditFolderService;
+
+    private CreditFolderRequest validRequest;
+    private CreditFolder savedFolder;
+
+    @BeforeEach
+    void setUp() {
+        validRequest = CreditFolderRequest.builder()
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .agency("Agence Tunis")
+                .requestedAmount(new BigDecimal("15000.000"))
+                .durationInMonths(48)
+                .annualRate(new BigDecimal("0.0750"))
+                .personalContribution(new BigDecimal("2000.000"))
+                .netMonthlyIncome(new BigDecimal("3500.000"))
+                .monthlyCharges(new BigDecimal("500.000"))
+                .build();
+
+        savedFolder = CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.DRAFT)
+                .agency("Agence Tunis")
+                .requestedAmount(new BigDecimal("15000.000"))
+                .durationInMonths(48)
+                .annualRate(new BigDecimal("0.0750"))
+                .personalContribution(new BigDecimal("2000.000"))
+                .netMonthlyIncome(new BigDecimal("3500.000"))
+                .monthlyCharges(new BigDecimal("500.000"))
+                .step1Complete(false)
+                .step2Complete(false)
+                .step3Complete(false)
+                .creationDate(LocalDateTime.of(2026, 3, 3, 10, 0))
+                .lastUpdateDate(LocalDateTime.of(2026, 3, 3, 10, 0))
+                .build();
+    }
+
+    // ──────────────────────────────────────────
+    //  createDraft
+    // ──────────────────────────────────────────
+
+    @Test
+    @DisplayName("createDraft - doit sauvegarder le dossier et retourner son id")
+    void createDraft_shouldSaveAndReturnId() {
+        // Arrange
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
+
+        // Act
+        CreditFolderIdResponse response = creditFolderService.createDraft(validRequest);
+
+        // Assert
+        assertThat(response.getId()).isEqualTo(1L);
+        verify(creditFolderRepository).save(any(CreditFolder.class));
+    }
+
+    @Test
+    @DisplayName("createDraft - doit forcer le statut DRAFT à la création")
+    void createDraft_shouldForceDraftStatus() {
+        // Arrange
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
+
+        // Act
+        creditFolderService.createDraft(validRequest);
+
+        // Assert
+        ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
+        verify(creditFolderRepository).save(captor.capture());
+        assertThat(captor.getValue().getFolderStatus()).isEqualTo(FolderStatus.DRAFT);
+    }
+
+    @Test
+    @DisplayName("createDraft - doit mapper correctement tous les champs de la requête")
+    void createDraft_shouldMapAllFields() {
+        // Arrange
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
+
+        // Act
+        creditFolderService.createDraft(validRequest);
+
+        // Assert
+        ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
+        verify(creditFolderRepository).save(captor.capture());
+
+        CreditFolder folder = captor.getValue();
+        assertThat(folder.getClientId()).isEqualTo(1L);
+        assertThat(folder.getTypeCredit()).isEqualTo(CreditType.PERSONAL);
+        assertThat(folder.getAgency()).isEqualTo("Agence Tunis");
+        assertThat(folder.getRequestedAmount()).isEqualByComparingTo(new BigDecimal("15000.000"));
+        assertThat(folder.getDurationInMonths()).isEqualTo(48);
+    }
+
+    // ──────────────────────────────────────────
+    //  findAll
+    // ──────────────────────────────────────────
+
+    @Test
+    @DisplayName("findAll - doit retourner la liste de tous les dossiers")
+    void findAll_shouldReturnAllFolders() {
+        // Arrange
+        when(creditFolderRepository.findAll()).thenReturn(List.of(savedFolder));
+
+        // Act
+        List<CreditFolderResponse> result = creditFolderService.findAll();
+
+        // Assert
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getId()).isEqualTo(1L);
+        assertThat(result.get(0).getFolderStatus()).isEqualTo(FolderStatus.DRAFT);
+        assertThat(result.get(0).getTypeCredit()).isEqualTo(CreditType.PERSONAL);
+        verify(creditFolderRepository).findAll();
+    }
+
+    @Test
+    @DisplayName("findAll - doit retourner une liste vide si aucun dossier en base")
+    void findAll_shouldReturnEmptyList_whenNoneExist() {
+        // Arrange
+        when(creditFolderRepository.findAll()).thenReturn(List.of());
+
+        // Act
+        List<CreditFolderResponse> result = creditFolderService.findAll();
+
+        // Assert
+        assertThat(result).isEmpty();
+    }
+
+    // ──────────────────────────────────────────
+    //  findById
+    // ──────────────────────────────────────────
+
+    @Test
+    @DisplayName("findById - doit retourner le dossier quand l'id existe")
+    void findById_shouldReturnFolder_whenExists() {
+        // Arrange
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
+
+        // Act
+        CreditFolderResponse response = creditFolderService.findById(1L);
+
+        // Assert
+        assertThat(response.getId()).isEqualTo(1L);
+        assertThat(response.getClientId()).isEqualTo(1L);
+        assertThat(response.getFolderStatus()).isEqualTo(FolderStatus.DRAFT);
+        assertThat(response.getTypeCredit()).isEqualTo(CreditType.PERSONAL);
+        assertThat(response.getAgency()).isEqualTo("Agence Tunis");
+        assertThat(response.getDurationInMonths()).isEqualTo(48);
+    }
+
+    @Test
+    @DisplayName("findById - doit lancer ResourceNotFoundException quand l'id est inconnu")
+    void findById_shouldThrowResourceNotFoundException_whenNotFound() {
+        // Arrange
+        when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatThrownBy(() -> creditFolderService.findById(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("99");
+
+        verify(creditFolderRepository).findById(99L);
+    }
+
+    @Test
+    @DisplayName("findById - doit mapper tous les champs de l'entité vers le DTO de réponse")
+    void findById_shouldMapAllResponseFields() {
+        // Arrange
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
+
+        // Act
+        CreditFolderResponse response = creditFolderService.findById(1L);
+
+        // Assert
+        assertThat(response.getRequestedAmount()).isEqualByComparingTo(new BigDecimal("15000.000"));
+        assertThat(response.getAnnualRate()).isEqualByComparingTo(new BigDecimal("0.0750"));
+        assertThat(response.getPersonalContribution()).isEqualByComparingTo(new BigDecimal("2000.000"));
+        assertThat(response.getNetMonthlyIncome()).isEqualByComparingTo(new BigDecimal("3500.000"));
+        assertThat(response.getMonthlyCharges()).isEqualByComparingTo(new BigDecimal("500.000"));
+        assertThat(response.getStep1Complete()).isFalse();
+        assertThat(response.getStep2Complete()).isFalse();
+        assertThat(response.getStep3Complete()).isFalse();
+        assertThat(response.getCreationDate()).isEqualTo(LocalDateTime.of(2026, 3, 3, 10, 0));
+    }
+}

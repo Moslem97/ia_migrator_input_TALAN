@@ -31,7 +31,7 @@ public class WebSecurityConfiguration {
                             "/v3/api-docs/**",
                             "/swagger-ui.html",
                             "/auth/**",
-                            "/api/*"
+                            "/api/**"
                     ).permitAll();
                     auth.anyRequest().authenticated();
                 });

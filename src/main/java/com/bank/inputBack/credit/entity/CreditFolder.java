@@ -35,7 +35,6 @@ public class CreditFolder {
 
     private String agency;
 
-    // Money fields
     @Column(precision = 19, scale = 3)
     private BigDecimal requestedAmount;
 
@@ -82,7 +81,6 @@ public class CreditFolder {
         this.lastUpdateDate = LocalDateTime.now();
     }
 
-    // Optional helpers (nice for consistency)
     public void addDocument(DocumentFolder doc) {
         documents.add(doc);
         doc.setFolder(this);
