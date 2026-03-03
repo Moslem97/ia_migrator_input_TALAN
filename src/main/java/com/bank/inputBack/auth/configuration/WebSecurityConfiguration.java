@@ -30,18 +30,17 @@ public class WebSecurityConfiguration {
                             "/swagger-ui/**",
                             "/v3/api-docs/**",
                             "/swagger-ui.html",
-                            "/auth/**"
+                            "/auth/**",
+                            "/api/*"
                     ).permitAll();
                     auth.anyRequest().authenticated();
                 });
         return http.build();
     }
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration)
-    {
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration authenticationConfiguration
+    ) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
     }
-
-
-
 }
