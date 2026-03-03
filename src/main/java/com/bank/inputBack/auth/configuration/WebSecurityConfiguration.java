@@ -26,6 +26,7 @@ public class WebSecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/signup/p1").permitAll();
+                    auth.requestMatchers("/login/p1").permitAll();
                     auth.requestMatchers(
                             "/swagger-ui/**",
                             "/v3/api-docs/**",
