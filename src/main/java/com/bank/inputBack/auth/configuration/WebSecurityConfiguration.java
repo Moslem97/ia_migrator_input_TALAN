@@ -30,7 +30,8 @@ public class WebSecurityConfiguration {
                             "/swagger-ui/**",
                             "/v3/api-docs/**",
                             "/swagger-ui.html",
-                            "/auth/**"
+                            "/auth/**",
+                            "/api/*"
                     ).permitAll();
                     auth.anyRequest().authenticated();
                 });
@@ -43,7 +44,4 @@ public class WebSecurityConfiguration {
     ) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
     }
-
-
-
 }
