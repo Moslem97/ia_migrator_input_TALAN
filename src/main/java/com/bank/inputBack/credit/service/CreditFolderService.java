@@ -1,0 +1,85 @@
+package com.bank.inputBack.credit.service;
+
+import com.bank.inputBack.common.exception.ResourceNotFoundException;
+import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
+import com.bank.inputBack.credit.dto.CreditFolderRequest;
+import com.bank.inputBack.credit.dto.CreditFolderResponse;
+import com.bank.inputBack.credit.entity.CreditFolder;
+import com.bank.inputBack.credit.enums.FolderStatus;
+import com.bank.inputBack.credit.repository.CreditFolderRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class CreditFolderService implements ICreditFolderService {
+
+    private final CreditFolderRepository creditFolderRepository;
+
+    @Override
+    @Transactional
+    public CreditFolderIdResponse createDraft(CreditFolderRequest request) {
+        CreditFolder folder = CreditFolder.builder()
+                .clientId(request.getClientId())
+                .typeCredit(request.getTypeCredit())
+                .folderStatus(FolderStatus.DRAFT)
+                .agency(request.getAgency())
+                .requestedAmount(request.getRequestedAmount())
+                .durationInMonths(request.getDurationInMonths())
+                .annualRate(request.getAnnualRate())
+                .personalContribution(request.getPersonalContribution())
+                .netMonthlyIncome(request.getNetMonthlyIncome())
+                .monthlyCharges(request.getMonthlyCharges())
+                .build();
+
+        CreditFolder saved = creditFolderRepository.save(folder);
+        return CreditFolderIdResponse.builder()
+                .id(saved.getId())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreditFolderResponse> findAll() {
+        return creditFolderRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CreditFolderResponse findById(Long id) {
+        CreditFolder folder = creditFolderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dossier crédit introuvable avec l'id : " + id));
+        return toResponse(folder);
+    }
+
+
+    private CreditFolderResponse toResponse(CreditFolder folder) {
+        return CreditFolderResponse.builder()
+                .id(folder.getId())
+                .clientId(folder.getClientId())
+                .typeCredit(folder.getTypeCredit())
+                .folderStatus(folder.getFolderStatus())
+                .agency(folder.getAgency())
+                .requestedAmount(folder.getRequestedAmount())
+                .durationInMonths(folder.getDurationInMonths())
+                .annualRate(folder.getAnnualRate())
+                .personalContribution(folder.getPersonalContribution())
+                .estimatedMonthlyPayment(folder.getEstimatedMonthlyPayment())
+                .netMonthlyIncome(folder.getNetMonthlyIncome())
+                .monthlyCharges(folder.getMonthlyCharges())
+                .step1Complete(folder.getStep1Complete())
+                .step2Complete(folder.getStep2Complete())
+                .step3Complete(folder.getStep3Complete())
+                .creationDate(folder.getCreationDate())
+                .lastUpdateDate(folder.getLastUpdateDate())
+                .build();
+    }
+}

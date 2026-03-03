@@ -15,7 +15,6 @@ public class DocumentFolder {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // owning side
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dossier_id", nullable = false)
     private CreditFolder folder;
