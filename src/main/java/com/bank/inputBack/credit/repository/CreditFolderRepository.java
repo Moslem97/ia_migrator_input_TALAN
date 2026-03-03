@@ -11,9 +11,9 @@ public interface CreditFolderRepository extends JpaRepository<CreditFolder, Long
 
     List<CreditFolder> findByClientId(Long clientId);
 
-    List<CreditFolder> findByStatutDossier(FolderStatus statutDossier);
+    List<CreditFolder> findByFolderStatus(FolderStatus folderStatus);
 
     List<CreditFolder> findByTypeCredit(CreditType typeCredit);
 
-    List<CreditFolder> findByClientIdAndStatutDossier(Long clientId, FolderStatus statutDossier);
+    List<CreditFolder> findByClientIdAndFolderStatus(Long clientId, FolderStatus folderStatus);
 }

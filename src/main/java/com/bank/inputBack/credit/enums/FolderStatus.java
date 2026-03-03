@@ -1,10 +1,10 @@
 package com.bank.inputBack.credit.enums;
 
 public enum FolderStatus {
-    BROUILLON,
-    SOUMIS,
-    EN_TRAITEMENT,
-    VALIDE,
-    REFUSE,
-    ANNULE
+    DRAFT,
+    SUBMITTED,
+    IN_PROGRESS,
+    APPROVED,
+    REJECTED,
+    CANCELLED
 }

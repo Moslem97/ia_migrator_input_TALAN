@@ -1,8 +1,8 @@
 package com.bank.inputBack.credit.enums;
 
 public enum CreditType {
-    PERSONNEL,
+    PERSONAL,
     AUTO,
-    IMMOBILIER,
-    PROFESSIONNEL
+    MORTGAGE,
+    BUSINESS
 }

@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface DocumentFolderRepository extends JpaRepository<DocumentFolder, Long> {
 
-    List<DocumentFolder> findByDossierId(Long dossierId);
+    List<DocumentFolder> findByFolderId(Long folderId);
 }

@@ -31,65 +31,65 @@ public class CreditFolder {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private FolderStatus statutDossier;
+    private FolderStatus folderStatus;
 
-    private String agence;
+    private String agency;
 
     // Money fields
     @Column(precision = 19, scale = 3)
-    private BigDecimal montantDemande;
+    private BigDecimal requestedAmount;
 
-    private Integer dureeMois;
+    private Integer durationInMonths;
 
     @Column(precision = 10, scale = 4)
-    private BigDecimal tauxAnnuel;
+    private BigDecimal annualRate;
 
     @Column(precision = 19, scale = 3)
-    private BigDecimal apportPersonnel;
+    private BigDecimal personalContribution;
 
     @Column(precision = 19, scale = 3)
-    private BigDecimal mensualiteEstimee;
+    private BigDecimal estimatedMonthlyPayment;
 
     @Column(precision = 19, scale = 3)
-    private BigDecimal revenuMensuelNet;
+    private BigDecimal netMonthlyIncome;
 
     @Column(precision = 19, scale = 3)
-    private BigDecimal chargesMensuelles;
+    private BigDecimal monthlyCharges;
 
-    private Boolean etape1Complete;
-    private Boolean etape2Complete;
-    private Boolean etape3Complete;
+    private Boolean step1Complete;
+    private Boolean step2Complete;
+    private Boolean step3Complete;
 
-    private LocalDateTime dateCreation;
-    private LocalDateTime dateMiseAJour;
+    private LocalDateTime creationDate;
+    private LocalDateTime lastUpdateDate;
 
-    @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "folder", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<DocumentFolder> documents = new ArrayList<>();
 
     @PrePersist
     public void prePersist() {
-        this.dateCreation = LocalDateTime.now();
-        this.dateMiseAJour = LocalDateTime.now();
-        if (statutDossier == null) statutDossier = FolderStatus.BROUILLON;
-        if (etape1Complete == null) etape1Complete = false;
-        if (etape2Complete == null) etape2Complete = false;
-        if (etape3Complete == null) etape3Complete = false;
+        this.creationDate = LocalDateTime.now();
+        this.lastUpdateDate = LocalDateTime.now();
+        if (folderStatus == null) folderStatus = FolderStatus.DRAFT;
+        if (step1Complete == null) step1Complete = false;
+        if (step2Complete == null) step2Complete = false;
+        if (step3Complete == null) step3Complete = false;
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.dateMiseAJour = LocalDateTime.now();
+        this.lastUpdateDate = LocalDateTime.now();
     }
 
     // Optional helpers (nice for consistency)
     public void addDocument(DocumentFolder doc) {
         documents.add(doc);
-        doc.setDossier(this);
+        doc.setFolder(this);
     }
 
     public void removeDocument(DocumentFolder doc) {
         documents.remove(doc);
-        doc.setDossier(null);
+        doc.setFolder(null);
     }
 }
