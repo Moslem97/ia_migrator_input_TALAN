@@ -38,3 +38,5 @@ node_modules/
 .env
 *.log
 src/main/resources/uploads/*
+
+application.properties
