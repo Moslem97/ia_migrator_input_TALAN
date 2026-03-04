@@ -69,6 +69,13 @@ public class ClientServiceImpl implements ClientService {
         clientRepository.deleteById(id);
     }
 
+    @Override
+    public ClientResponse getClientByCin(String cin) {
+        Client client = clientRepository.findByCin(cin)
+                .orElseThrow(() -> new ResourceNotFoundException("Client with CIN " + cin + " not found"));
+        return toResponse(client);
+    }
+
     private ClientResponse toResponse(Client c) {
         return ClientResponse.builder()
                 .id(c.getId())

@@ -40,4 +40,12 @@ public class ClientController {
         clientService.deleteClient(id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/recherche")
+    public ResponseEntity<ClientResponse> searchByCin(@RequestParam String cin) {
+        if (cin == null || cin.isBlank()) {
+            throw new IllegalArgumentException("Query parameter 'cin' must not be blank");
+        }
+        return ResponseEntity.ok(clientService.getClientByCin(cin));
+    }
 }

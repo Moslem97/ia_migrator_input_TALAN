@@ -1,4 +1,4 @@
-package com.bank.inputBack.client.controller;
+package com.bank.inputBack.client;
 
 import com.bank.inputBack.client.entity.Client;
 import com.bank.inputBack.client.repository.ClientRepository;

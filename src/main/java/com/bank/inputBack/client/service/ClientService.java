@@ -9,4 +9,5 @@ public interface ClientService {
     ClientResponse createClient(ClientRequest request);
     ClientResponse updateClient(Long id, ClientRequest request);
     void deleteClient(Long id);
+    ClientResponse getClientByCin(String cin);
 }
