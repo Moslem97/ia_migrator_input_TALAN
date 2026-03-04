@@ -30,7 +30,7 @@ public class DocumentService implements IDocumentService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Dossier crédit introuvable avec l'id : " + dossierId));
 
-        return files.stream().map(file -> {
+        List<DocumentResponse> responses = files.stream().map(file -> {
             String path = storageService.store(dossierId, file);
             DocumentFolder doc = DocumentFolder.builder()
                     .folder(folder)
@@ -40,6 +40,11 @@ public class DocumentService implements IDocumentService {
             DocumentFolder saved = documentFolderRepository.save(doc);
             return toResponse(saved);
         }).collect(Collectors.toList());
+
+        folder.setStep3Complete(true);
+        creditFolderRepository.save(folder);
+
+        return responses;
     }
 
     @Override
