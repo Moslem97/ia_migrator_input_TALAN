@@ -7,4 +7,5 @@ import java.util.List;
 public interface ClientService {
     List<ClientResponse> getAllClients();
     ClientResponse createClient(ClientRequest request);
+    ClientResponse updateClient(Long id, ClientRequest request);
 }

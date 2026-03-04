@@ -5,6 +5,7 @@ import com.bank.inputBack.client.dto.ClientResponse;
 import com.bank.inputBack.client.entity.Client;
 import com.bank.inputBack.client.repository.ClientRepository;
 import com.bank.inputBack.common.exception.ConflictException;
+import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +41,24 @@ public class ClientServiceImpl implements ClientService {
 
         Client savedClient = clientRepository.save(client);
         return toResponse(savedClient);
+    }
+
+    @Override
+    public ClientResponse updateClient(Long id, ClientRequest request) {
+        Client client = clientRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Client not found with id: " + id));
+
+        if (clientRepository.existsByCinAndIdNot(request.getCin(), id)) {
+            throw new ConflictException("Client with CIN " + request.getCin() + " already exists");
+        }
+
+        client.setNom(request.getNom());
+        client.setPrenom(request.getPrenom());
+        client.setCin(request.getCin());
+        client.setTelephone(request.getTelephone());
+        client.setAdresse(request.getAdresse());
+
+        return toResponse(clientRepository.save(client));
     }
 
     private ClientResponse toResponse(Client c) {
