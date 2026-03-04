@@ -4,6 +4,7 @@ import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
+import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
 import com.bank.inputBack.credit.entity.CreditFolder;
 import com.bank.inputBack.credit.enums.FolderStatus;
 import com.bank.inputBack.credit.repository.CreditFolderRepository;
@@ -60,7 +61,22 @@ public class CreditFolderService implements ICreditFolderService {
         return toResponse(folder);
     }
 
+    @Override
+    @Transactional
+    public CreditFolderResponse completeStep1(Long id, CreditFolderStep1Request request) {
+        CreditFolder folder = creditFolderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dossier crédit introuvable avec l'id : " + id));
 
+        folder.setClientId(request.getClientId());
+        folder.setTypeCredit(request.getTypeCredit());
+        folder.setStep1Complete(true);
+
+        CreditFolder updated = creditFolderRepository.save(folder);
+        return toResponse(updated);
+    }
+
+    // ──────────────────────────────────────────
     private CreditFolderResponse toResponse(CreditFolder folder) {
         return CreditFolderResponse.builder()
                 .id(folder.getId())
