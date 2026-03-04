@@ -1,6 +1,7 @@
 package com.bank.inputBack.auth.controller;
 
 import com.bank.inputBack.auth.dto.LoginRequest;
+import com.bank.inputBack.auth.repository.UserRepository;
 import com.bank.inputBack.auth.service.jwt.UserService;
 import com.bank.inputBack.auth.utils.JwtUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,6 +22,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Collections;
+import java.util.Date;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -47,11 +50,15 @@ class LoginControllerTest {
     @MockitoBean
     private PasswordEncoder passwordEncoder;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
     @Autowired
     private ObjectMapper objectMapper;
 
     private LoginRequest loginRequest;
     private UserDetails userDetails;
+    private com.bank.inputBack.auth.entity.User mockUser;
 
     @BeforeEach
     void setUp() {
@@ -64,6 +71,15 @@ class LoginControllerTest {
                 "hashedPassword123",
                 Collections.emptyList()
         );
+
+        mockUser = new com.bank.inputBack.auth.entity.User(
+                1L,
+                "Dupont",
+                "Jean",
+                "jean.dupont@example.com",
+                "hashedPassword123",
+                new Date()
+        );
     }
 
     @Test
@@ -74,6 +90,7 @@ class LoginControllerTest {
                 .thenReturn(new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
         when(userService.loadUserByUsername("jean.dupont@example.com")).thenReturn(userDetails);
         when(jwtUtil.generateToken("jean.dupont@example.com")).thenReturn("eyJhbGciOiJIUzI1NiJ9.testtoken");
+        when(userRepository.findByEmail("jean.dupont@example.com")).thenReturn(Optional.of(mockUser));
 
         // Act & Assert
         mockMvc.perform(post("/login/p1")
@@ -108,6 +125,7 @@ class LoginControllerTest {
                 .thenReturn(new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
         when(userService.loadUserByUsername("jean.dupont@example.com")).thenReturn(userDetails);
         when(jwtUtil.generateToken("jean.dupont@example.com")).thenReturn("generated.jwt.token");
+        when(userRepository.findByEmail("jean.dupont@example.com")).thenReturn(Optional.of(mockUser));
 
         // Act
         mockMvc.perform(post("/login/p1")
@@ -130,6 +148,7 @@ class LoginControllerTest {
                 .thenReturn(new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
         when(userService.loadUserByUsername(anyString())).thenReturn(userDetails);
         when(jwtUtil.generateToken(anyString())).thenReturn(expectedToken);
+        when(userRepository.findByEmail(anyString())).thenReturn(Optional.of(mockUser));
 
         // Act & Assert
         mockMvc.perform(post("/login/p1")

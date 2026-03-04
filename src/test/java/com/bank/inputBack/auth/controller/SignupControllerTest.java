@@ -2,6 +2,8 @@ package com.bank.inputBack.auth.controller;
 
 import com.bank.inputBack.auth.dto.SignupRequest;
 import com.bank.inputBack.auth.service.AuthService;
+import com.bank.inputBack.auth.service.jwt.UserService;
+import com.bank.inputBack.auth.utils.JwtUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,12 @@ class SignupControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private UserService userService;
+
+    @MockitoBean
+    private JwtUtil jwtUtil;
 
     @Autowired
     private ObjectMapper objectMapper;
