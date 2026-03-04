@@ -27,4 +27,11 @@ public class ClientController {
     public ResponseEntity<ClientResponse> createClient(@Valid @RequestBody ClientRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(clientService.createClient(request));
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ClientResponse> updateClient(
+            @PathVariable Long id,
+            @Valid @RequestBody ClientRequest request) {
+        return ResponseEntity.ok(clientService.updateClient(id, request));
+    }
 }
