@@ -8,4 +8,5 @@ public interface ClientService {
     List<ClientResponse> getAllClients();
     ClientResponse createClient(ClientRequest request);
     ClientResponse updateClient(Long id, ClientRequest request);
+    void deleteClient(Long id);
 }
