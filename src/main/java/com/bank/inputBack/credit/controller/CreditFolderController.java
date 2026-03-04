@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 
 @RestController
@@ -35,25 +34,22 @@ public class CreditFolderController {
         return ResponseEntity.ok(creditFolderService.findById(id));
     }
 
-    /**
-     * PUT /api/dossiers-credit/{id}/etape1
-     * Valide l'étape 1 (client + typeCredit) et passe step1Complete à true.
-     */
     @PutMapping("/{id}/etape1")
     public ResponseEntity<CreditFolderResponse> completeStep1(
             @PathVariable Long id,
             @Valid @RequestBody CreditFolderStep1Request request) {
         return ResponseEntity.ok(creditFolderService.completeStep1(id, request));
     }
-
-    /**
-     * PUT /api/dossiers-credit/{id}/etape2
-     * Valide l'étape 2 (infos financières) et passe step2Complete à true.
-     */
+    
     @PutMapping("/{id}/etape2")
     public ResponseEntity<CreditFolderResponse> completeStep2(
             @PathVariable Long id,
             @Valid @RequestBody CreditFolderStep2Request request) {
         return ResponseEntity.ok(creditFolderService.completeStep2(id, request));
+    }
+
+    @PostMapping("/{id}/soumettre")
+    public ResponseEntity<CreditFolderResponse> submitFolder(@PathVariable Long id) {
+        return ResponseEntity.ok(creditFolderService.submitFolder(id));
     }
 }

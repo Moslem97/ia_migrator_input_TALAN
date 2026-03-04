@@ -403,4 +403,84 @@ class CreditFolderControllerTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value(containsString("99")));
     }
+
+    // ─────────────────────────────────────────────
+    //  POST /api/dossiers-credit/{id}/soumettre
+    // ─────────────────────────────────────────────
+
+    @Test
+    @DisplayName("POST /api/dossiers-credit/{id}/soumettre - doit retourner 200 et le dossier avec statut SUBMITTED")
+    void submitFolder_shouldReturn200_withSubmittedStatus() throws Exception {
+        // Arrange
+        CreditFolderResponse submittedResponse = sampleResponse.toBuilder()
+                .step1Complete(true)
+                .step2Complete(true)
+                .step3Complete(true)
+                .folderStatus(FolderStatus.SUBMITTED)
+                .build();
+
+        when(creditFolderService.submitFolder(eq(1L))).thenReturn(submittedResponse);
+
+        // Act & Assert
+        mockMvc.perform(post("/api/dossiers-credit/1/soumettre"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.folderStatus").value("SUBMITTED"))
+                .andExpect(jsonPath("$.step1Complete").value(true))
+                .andExpect(jsonPath("$.step2Complete").value(true))
+                .andExpect(jsonPath("$.step3Complete").value(true));
+    }
+
+    @Test
+    @DisplayName("POST /api/dossiers-credit/{id}/soumettre - doit retourner 404 si dossier introuvable")
+    void submitFolder_shouldReturn404_whenFolderNotFound() throws Exception {
+        // Arrange
+        when(creditFolderService.submitFolder(eq(99L)))
+                .thenThrow(new ResourceNotFoundException("Dossier crédit introuvable avec l'id : 99"));
+
+        // Act & Assert
+        mockMvc.perform(post("/api/dossiers-credit/99/soumettre"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value(containsString("99")));
+    }
+
+    @Test
+    @DisplayName("POST /api/dossiers-credit/{id}/soumettre - doit retourner 409 si étapes incomplètes")
+    void submitFolder_shouldReturn409_whenStepsIncomplete() throws Exception {
+        // Arrange
+        when(creditFolderService.submitFolder(eq(1L)))
+                .thenThrow(new com.bank.inputBack.common.exception.ConflictException(
+                        "Impossible de soumettre : toutes les étapes doivent être complètes"));
+
+        // Act & Assert
+        mockMvc.perform(post("/api/dossiers-credit/1/soumettre"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("POST /api/dossiers-credit/{id}/soumettre - doit retourner 409 si aucun document joint")
+    void submitFolder_shouldReturn409_whenNoDocuments() throws Exception {
+        // Arrange
+        when(creditFolderService.submitFolder(eq(1L)))
+                .thenThrow(new com.bank.inputBack.common.exception.ConflictException(
+                        "Impossible de soumettre : au moins un document est requis"));
+
+        // Act & Assert
+        mockMvc.perform(post("/api/dossiers-credit/1/soumettre"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("POST /api/dossiers-credit/{id}/soumettre - doit retourner 409 si le dossier n'est pas en statut DRAFT")
+    void submitFolder_shouldReturn409_whenNotDraft() throws Exception {
+        // Arrange
+        when(creditFolderService.submitFolder(eq(1L)))
+                .thenThrow(new com.bank.inputBack.common.exception.ConflictException(
+                        "Impossible de soumettre : le dossier n'est pas en statut DRAFT"));
+
+        // Act & Assert
+        mockMvc.perform(post("/api/dossiers-credit/1/soumettre"))
+                .andExpect(status().isConflict());
+    }
 }

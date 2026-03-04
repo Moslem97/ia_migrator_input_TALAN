@@ -1,5 +1,6 @@
 package com.bank.inputBack.credit.service;
 
+import com.bank.inputBack.common.exception.ConflictException;
 import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
@@ -92,6 +93,36 @@ public class CreditFolderService implements ICreditFolderService {
         folder.setMonthlyCharges(request.getMonthlyCharges());
         folder.setStep2Complete(true);
 
+        CreditFolder updated = creditFolderRepository.save(folder);
+        return toResponse(updated);
+    }
+
+    @Override
+    @Transactional
+    public CreditFolderResponse submitFolder(Long id) {
+        CreditFolder folder = creditFolderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dossier crédit introuvable avec l'id : " + id));
+
+        if (folder.getFolderStatus() != FolderStatus.DRAFT) {
+            throw new ConflictException(
+                    "Impossible de soumettre : le dossier n'est pas en statut DRAFT (statut actuel : "
+                    + folder.getFolderStatus() + ")");
+        }
+
+        if (!Boolean.TRUE.equals(folder.getStep1Complete())
+                || !Boolean.TRUE.equals(folder.getStep2Complete())
+                || !Boolean.TRUE.equals(folder.getStep3Complete())) {
+            throw new ConflictException(
+                    "Impossible de soumettre : toutes les étapes doivent être complètes");
+        }
+
+        if (folder.getDocuments() == null || folder.getDocuments().isEmpty()) {
+            throw new ConflictException(
+                    "Impossible de soumettre : au moins un document est requis");
+        }
+
+        folder.setFolderStatus(FolderStatus.SUBMITTED);
         CreditFolder updated = creditFolderRepository.save(folder);
         return toResponse(updated);
     }
