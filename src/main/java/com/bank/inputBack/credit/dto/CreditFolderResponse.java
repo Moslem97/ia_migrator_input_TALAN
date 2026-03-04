@@ -42,6 +42,8 @@ public class CreditFolderResponse {
     private Boolean step2Complete;
     private Boolean step3Complete;
 
+    private String motifRefus;
+
     private LocalDateTime creationDate;
     private LocalDateTime lastUpdateDate;
 }

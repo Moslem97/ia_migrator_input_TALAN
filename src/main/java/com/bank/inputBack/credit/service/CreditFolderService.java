@@ -2,6 +2,7 @@ package com.bank.inputBack.credit.service;
 
 import com.bank.inputBack.common.exception.ConflictException;
 import com.bank.inputBack.common.exception.ResourceNotFoundException;
+import com.bank.inputBack.credit.dto.BankActionRefuserRequest;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
@@ -127,6 +128,76 @@ public class CreditFolderService implements ICreditFolderService {
         return toResponse(updated);
     }
 
+    @Override
+    @Transactional
+    public CreditFolderResponse demarrerTraitement(Long id) {
+        CreditFolder folder = creditFolderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dossier crédit introuvable avec l'id : " + id));
+
+        if (folder.getFolderStatus() != FolderStatus.SUBMITTED) {
+            throw new ConflictException(
+                    "Impossible de démarrer le traitement : le dossier doit être en statut SUBMITTED (statut actuel : "
+                    + folder.getFolderStatus() + ")");
+        }
+
+        folder.setFolderStatus(FolderStatus.IN_PROGRESS);
+        return toResponse(creditFolderRepository.save(folder));
+    }
+
+    @Override
+    @Transactional
+    public CreditFolderResponse valider(Long id) {
+        CreditFolder folder = creditFolderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dossier crédit introuvable avec l'id : " + id));
+
+        if (folder.getFolderStatus() != FolderStatus.IN_PROGRESS) {
+            throw new ConflictException(
+                    "Impossible de valider : le dossier doit être en statut IN_PROGRESS (statut actuel : "
+                    + folder.getFolderStatus() + ")");
+        }
+
+        folder.setFolderStatus(FolderStatus.APPROVED);
+        return toResponse(creditFolderRepository.save(folder));
+    }
+
+    @Override
+    @Transactional
+    public CreditFolderResponse refuser(Long id, BankActionRefuserRequest request) {
+        CreditFolder folder = creditFolderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dossier crédit introuvable avec l'id : " + id));
+
+        if (folder.getFolderStatus() != FolderStatus.IN_PROGRESS) {
+            throw new ConflictException(
+                    "Impossible de refuser : le dossier doit être en statut IN_PROGRESS (statut actuel : "
+                    + folder.getFolderStatus() + ")");
+        }
+
+        folder.setFolderStatus(FolderStatus.REJECTED);
+        folder.setMotifRefus(request.getMotif());
+        return toResponse(creditFolderRepository.save(folder));
+    }
+
+    @Override
+    @Transactional
+    public CreditFolderResponse annuler(Long id) {
+        CreditFolder folder = creditFolderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dossier crédit introuvable avec l'id : " + id));
+
+        if (folder.getFolderStatus() == FolderStatus.APPROVED
+                || folder.getFolderStatus() == FolderStatus.REJECTED
+                || folder.getFolderStatus() == FolderStatus.CANCELLED) {
+            throw new ConflictException(
+                    "Impossible d'annuler : le dossier est en statut " + folder.getFolderStatus());
+        }
+
+        folder.setFolderStatus(FolderStatus.CANCELLED);
+        return toResponse(creditFolderRepository.save(folder));
+    }
+
     // ──────────────────────────────────────────
     private CreditFolderResponse toResponse(CreditFolder folder) {
         return CreditFolderResponse.builder()
@@ -145,6 +216,7 @@ public class CreditFolderService implements ICreditFolderService {
                 .step1Complete(folder.getStep1Complete())
                 .step2Complete(folder.getStep2Complete())
                 .step3Complete(folder.getStep3Complete())
+                .motifRefus(folder.getMotifRefus())
                 .creationDate(folder.getCreationDate())
                 .lastUpdateDate(folder.getLastUpdateDate())
                 .build();
