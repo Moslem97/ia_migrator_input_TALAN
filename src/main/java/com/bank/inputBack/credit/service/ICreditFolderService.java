@@ -19,4 +19,6 @@ public interface ICreditFolderService {
     CreditFolderResponse completeStep1(Long id, CreditFolderStep1Request request);
 
     CreditFolderResponse completeStep2(Long id, CreditFolderStep2Request request);
+
+    CreditFolderResponse submitFolder(Long id);
 }

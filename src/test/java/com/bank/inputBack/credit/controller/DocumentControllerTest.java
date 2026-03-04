@@ -5,7 +5,6 @@ import com.bank.inputBack.auth.utils.JwtUtil;
 import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import com.bank.inputBack.credit.dto.DocumentResponse;
 import com.bank.inputBack.credit.service.IDocumentService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +42,6 @@ class DocumentControllerTest {
     private JwtUtil jwtUtil;
 
     @Autowired
-    private ObjectMapper objectMapper;
 
     private DocumentResponse doc1;
     private DocumentResponse doc2;

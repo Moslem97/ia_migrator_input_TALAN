@@ -1,5 +1,6 @@
 package com.bank.inputBack.credit.service;
 
+import com.bank.inputBack.common.exception.ConflictException;
 import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
@@ -7,6 +8,7 @@ import com.bank.inputBack.credit.dto.CreditFolderResponse;
 import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
 import com.bank.inputBack.credit.dto.CreditFolderStep2Request;
 import com.bank.inputBack.credit.entity.CreditFolder;
+import com.bank.inputBack.credit.entity.DocumentFolder;
 import com.bank.inputBack.credit.enums.CreditType;
 import com.bank.inputBack.credit.enums.FolderStatus;
 import com.bank.inputBack.credit.repository.CreditFolderRepository;
@@ -21,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -389,5 +392,209 @@ class CreditFolderServiceTest {
                 .hasMessageContaining("99");
 
         verify(creditFolderRepository, never()).save(any());
+    }
+
+    // ──────────────────────────────────────────
+    //  submitFolder
+    // ──────────────────────────────────────────
+
+    private CreditFolder buildReadyFolder() {
+        DocumentFolder doc = DocumentFolder.builder()
+                .id(1L)
+                .fileName("justificatif.pdf")
+                .storagePath("/storage/justificatif.pdf")
+                .build();
+
+        List<DocumentFolder> docs = new ArrayList<>();
+        docs.add(doc);
+
+        return CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.DRAFT)
+                .agency("Agence Tunis")
+                .requestedAmount(new BigDecimal("15000.000"))
+                .durationInMonths(48)
+                .annualRate(new BigDecimal("0.0750"))
+                .personalContribution(new BigDecimal("2000.000"))
+                .netMonthlyIncome(new BigDecimal("3500.000"))
+                .monthlyCharges(new BigDecimal("500.000"))
+                .step1Complete(true)
+                .step2Complete(true)
+                .step3Complete(true)
+                .creationDate(LocalDateTime.of(2026, 3, 3, 10, 0))
+                .lastUpdateDate(LocalDateTime.of(2026, 3, 3, 11, 0))
+                .documents(docs)
+                .build();
+    }
+
+    @Test
+    @DisplayName("submitFolder - doit passer le statut à SUBMITTED et retourner le dossier mis à jour")
+    void submitFolder_shouldSetStatusToSubmitted_andReturnUpdatedFolder() {
+        // Arrange
+        CreditFolder readyFolder = buildReadyFolder();
+        CreditFolder submittedFolder = CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.SUBMITTED)
+                .agency("Agence Tunis")
+                .requestedAmount(new BigDecimal("15000.000"))
+                .durationInMonths(48)
+                .annualRate(new BigDecimal("0.0750"))
+                .personalContribution(new BigDecimal("2000.000"))
+                .netMonthlyIncome(new BigDecimal("3500.000"))
+                .monthlyCharges(new BigDecimal("500.000"))
+                .step1Complete(true)
+                .step2Complete(true)
+                .step3Complete(true)
+                .creationDate(LocalDateTime.of(2026, 3, 3, 10, 0))
+                .lastUpdateDate(LocalDateTime.of(2026, 3, 3, 12, 0))
+                .build();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(readyFolder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(submittedFolder);
+
+        // Act
+        CreditFolderResponse response = creditFolderService.submitFolder(1L);
+
+        // Assert
+        assertThat(response.getFolderStatus()).isEqualTo(FolderStatus.SUBMITTED);
+        assertThat(response.getId()).isEqualTo(1L);
+        verify(creditFolderRepository).findById(1L);
+        verify(creditFolderRepository).save(any(CreditFolder.class));
+    }
+
+    @Test
+    @DisplayName("submitFolder - doit lancer ResourceNotFoundException si dossier introuvable")
+    void submitFolder_shouldThrowResourceNotFoundException_whenFolderNotFound() {
+        // Arrange
+        when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatThrownBy(() -> creditFolderService.submitFolder(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("99");
+
+        verify(creditFolderRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("submitFolder - doit lancer ConflictException si le dossier n'est pas en statut DRAFT")
+    void submitFolder_shouldThrowConflictException_whenNotDraft() {
+        // Arrange
+        CreditFolder alreadySubmitted = CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.SUBMITTED)
+                .step1Complete(true)
+                .step2Complete(true)
+                .step3Complete(true)
+                .documents(buildReadyFolder().getDocuments())
+                .build();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(alreadySubmitted));
+
+        // Act & Assert
+        assertThatThrownBy(() -> creditFolderService.submitFolder(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("DRAFT");
+
+        verify(creditFolderRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("submitFolder - doit lancer ConflictException si une étape est incomplète")
+    void submitFolder_shouldThrowConflictException_whenStepIncomplete() {
+        // Arrange
+        CreditFolder incompleteFolder = CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.DRAFT)
+                .step1Complete(true)
+                .step2Complete(true)
+                .step3Complete(false)
+                .documents(buildReadyFolder().getDocuments())
+                .build();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(incompleteFolder));
+
+        // Act & Assert
+        assertThatThrownBy(() -> creditFolderService.submitFolder(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("étapes");
+
+        verify(creditFolderRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("submitFolder - doit lancer ConflictException si step1 est incomplète")
+    void submitFolder_shouldThrowConflictException_whenStep1Incomplete() {
+        // Arrange
+        CreditFolder incompleteFolder = CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.DRAFT)
+                .step1Complete(false)
+                .step2Complete(true)
+                .step3Complete(true)
+                .documents(buildReadyFolder().getDocuments())
+                .build();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(incompleteFolder));
+
+        // Act & Assert
+        assertThatThrownBy(() -> creditFolderService.submitFolder(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("étapes");
+
+        verify(creditFolderRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("submitFolder - doit lancer ConflictException si aucun document n'est joint")
+    void submitFolder_shouldThrowConflictException_whenNoDocuments() {
+        // Arrange
+        CreditFolder noDocsFolder = CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.DRAFT)
+                .step1Complete(true)
+                .step2Complete(true)
+                .step3Complete(true)
+                .documents(new ArrayList<>())
+                .build();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(noDocsFolder));
+
+        // Act & Assert
+        assertThatThrownBy(() -> creditFolderService.submitFolder(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("document");
+
+        verify(creditFolderRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("submitFolder - doit mettre à jour le statut à SUBMITTED dans l'entité persistée")
+    void submitFolder_shouldPersistSubmittedStatus() {
+        // Arrange
+        CreditFolder readyFolder = buildReadyFolder();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(readyFolder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        creditFolderService.submitFolder(1L);
+
+        // Assert
+        ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
+        verify(creditFolderRepository).save(captor.capture());
+        assertThat(captor.getValue().getFolderStatus()).isEqualTo(FolderStatus.SUBMITTED);
     }
 }
