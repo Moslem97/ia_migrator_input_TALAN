@@ -4,6 +4,7 @@ import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
+import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
 import com.bank.inputBack.credit.enums.CreditType;
 import com.bank.inputBack.credit.enums.FolderStatus;
 import com.bank.inputBack.credit.service.ICreditFolderService;
@@ -191,6 +192,88 @@ class CreditFolderControllerTest {
 
         // Act & Assert
         mockMvc.perform(get("/api/dossiers-credit/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value(containsString("99")));
+    }
+
+    // ─────────────────────────────────────────────
+    //  PUT /api/dossiers-credit/{id}/etape1
+    // ─────────────────────────────────────────────
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape1 - doit retourner 200 et step1Complete à true")
+    void completeStep1_shouldReturn200_withStep1CompleteTrue() throws Exception {
+        // Arrange
+        CreditFolderStep1Request step1Request = CreditFolderStep1Request.builder()
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .build();
+
+        CreditFolderResponse step1Response = sampleResponse.toBuilder()
+                .step1Complete(true)
+                .build();
+
+        when(creditFolderService.completeStep1(eq(1L), any(CreditFolderStep1Request.class)))
+                .thenReturn(step1Response);
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/1/etape1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(step1Request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.step1Complete").value(true))
+                .andExpect(jsonPath("$.clientId").value(1L))
+                .andExpect(jsonPath("$.typeCredit").value("PERSONAL"));
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape1 - doit retourner 400 si clientId manquant")
+    void completeStep1_shouldReturn400_whenClientIdMissing() throws Exception {
+        // Arrange
+        CreditFolderStep1Request invalidRequest = CreditFolderStep1Request.builder()
+                .typeCredit(CreditType.AUTO)
+                .build(); // clientId null
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/1/etape1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape1 - doit retourner 400 si typeCredit manquant")
+    void completeStep1_shouldReturn400_whenTypeCreditMissing() throws Exception {
+        // Arrange
+        CreditFolderStep1Request invalidRequest = CreditFolderStep1Request.builder()
+                .clientId(1L)
+                .build(); // typeCredit null
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/1/etape1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape1 - doit retourner 404 si dossier introuvable")
+    void completeStep1_shouldReturn404_whenFolderNotFound() throws Exception {
+        // Arrange
+        CreditFolderStep1Request step1Request = CreditFolderStep1Request.builder()
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .build();
+
+        when(creditFolderService.completeStep1(eq(99L), any(CreditFolderStep1Request.class)))
+                .thenThrow(new ResourceNotFoundException("Dossier crédit introuvable avec l'id : 99"));
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/99/etape1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(step1Request)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value(containsString("99")));

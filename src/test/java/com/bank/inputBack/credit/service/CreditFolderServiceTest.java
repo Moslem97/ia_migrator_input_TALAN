@@ -4,6 +4,7 @@ import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
+import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
 import com.bank.inputBack.credit.entity.CreditFolder;
 import com.bank.inputBack.credit.enums.CreditType;
 import com.bank.inputBack.credit.enums.FolderStatus;
@@ -215,5 +216,88 @@ class CreditFolderServiceTest {
         assertThat(response.getStep2Complete()).isFalse();
         assertThat(response.getStep3Complete()).isFalse();
         assertThat(response.getCreationDate()).isEqualTo(LocalDateTime.of(2026, 3, 3, 10, 0));
+    }
+
+    // ──────────────────────────────────────────
+    //  completeStep1
+    // ──────────────────────────────────────────
+
+    @Test
+    @DisplayName("completeStep1 - doit mettre step1Complete à true et retourner le dossier mis à jour")
+    void completeStep1_shouldSetStep1CompleteTrue_andReturnUpdatedFolder() {
+        // Arrange
+        CreditFolderStep1Request step1Request = CreditFolderStep1Request.builder()
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .build();
+
+        CreditFolder updatedFolder = CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.DRAFT)
+                .step1Complete(true)
+                .step2Complete(false)
+                .step3Complete(false)
+                .creationDate(LocalDateTime.of(2026, 3, 3, 10, 0))
+                .lastUpdateDate(LocalDateTime.of(2026, 3, 3, 11, 0))
+                .build();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(updatedFolder);
+
+        // Act
+        CreditFolderResponse response = creditFolderService.completeStep1(1L, step1Request);
+
+        // Assert
+        assertThat(response.getStep1Complete()).isTrue();
+        assertThat(response.getId()).isEqualTo(1L);
+        assertThat(response.getTypeCredit()).isEqualTo(CreditType.PERSONAL);
+        verify(creditFolderRepository).findById(1L);
+        verify(creditFolderRepository).save(any(CreditFolder.class));
+    }
+
+    @Test
+    @DisplayName("completeStep1 - doit mettre à jour clientId et typeCredit dans l'entité")
+    void completeStep1_shouldUpdateClientIdAndTypeCredit() {
+        // Arrange
+        CreditFolderStep1Request step1Request = CreditFolderStep1Request.builder()
+                .clientId(42L)
+                .typeCredit(CreditType.MORTGAGE)
+                .build();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        creditFolderService.completeStep1(1L, step1Request);
+
+        // Assert
+        ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
+        verify(creditFolderRepository).save(captor.capture());
+
+        CreditFolder captured = captor.getValue();
+        assertThat(captured.getClientId()).isEqualTo(42L);
+        assertThat(captured.getTypeCredit()).isEqualTo(CreditType.MORTGAGE);
+        assertThat(captured.getStep1Complete()).isTrue();
+    }
+
+    @Test
+    @DisplayName("completeStep1 - doit lancer ResourceNotFoundException si dossier introuvable")
+    void completeStep1_shouldThrowResourceNotFoundException_whenFolderNotFound() {
+        // Arrange
+        CreditFolderStep1Request step1Request = CreditFolderStep1Request.builder()
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .build();
+
+        when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatThrownBy(() -> creditFolderService.completeStep1(99L, step1Request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("99");
+
+        verify(creditFolderRepository, never()).save(any());
     }
 }
