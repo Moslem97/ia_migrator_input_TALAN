@@ -5,6 +5,7 @@ import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
 import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
+import com.bank.inputBack.credit.dto.CreditFolderStep2Request;
 import com.bank.inputBack.credit.entity.CreditFolder;
 import com.bank.inputBack.credit.enums.CreditType;
 import com.bank.inputBack.credit.enums.FolderStatus;
@@ -295,6 +296,95 @@ class CreditFolderServiceTest {
 
         // Act & Assert
         assertThatThrownBy(() -> creditFolderService.completeStep1(99L, step1Request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("99");
+
+        verify(creditFolderRepository, never()).save(any());
+    }
+
+    // ──────────────────────────────────────────
+    //  completeStep2
+    // ──────────────────────────────────────────
+
+    private CreditFolderStep2Request validStep2Request() {
+        return CreditFolderStep2Request.builder()
+                .requestedAmount(new BigDecimal("15000.000"))
+                .durationInMonths(48)
+                .annualRate(new BigDecimal("0.0750"))
+                .personalContribution(new BigDecimal("2000.000"))
+                .netMonthlyIncome(new BigDecimal("3500.000"))
+                .monthlyCharges(new BigDecimal("500.000"))
+                .build();
+    }
+
+    @Test
+    @DisplayName("completeStep2 - doit mettre step2Complete à true et retourner le dossier mis à jour")
+    void completeStep2_shouldSetStep2CompleteTrue_andReturnUpdatedFolder() {
+        // Arrange
+        CreditFolder updatedFolder = CreditFolder.builder()
+                .id(1L)
+                .clientId(1L)
+                .typeCredit(CreditType.PERSONAL)
+                .folderStatus(FolderStatus.DRAFT)
+                .requestedAmount(new BigDecimal("15000.000"))
+                .durationInMonths(48)
+                .annualRate(new BigDecimal("0.0750"))
+                .personalContribution(new BigDecimal("2000.000"))
+                .netMonthlyIncome(new BigDecimal("3500.000"))
+                .monthlyCharges(new BigDecimal("500.000"))
+                .step1Complete(true)
+                .step2Complete(true)
+                .step3Complete(false)
+                .creationDate(LocalDateTime.of(2026, 3, 3, 10, 0))
+                .lastUpdateDate(LocalDateTime.of(2026, 3, 4, 9, 0))
+                .build();
+
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(updatedFolder);
+
+        // Act
+        CreditFolderResponse response = creditFolderService.completeStep2(1L, validStep2Request());
+
+        // Assert
+        assertThat(response.getStep2Complete()).isTrue();
+        assertThat(response.getRequestedAmount()).isEqualByComparingTo(new BigDecimal("15000.000"));
+        assertThat(response.getDurationInMonths()).isEqualTo(48);
+        verify(creditFolderRepository).findById(1L);
+        verify(creditFolderRepository).save(any(CreditFolder.class));
+    }
+
+    @Test
+    @DisplayName("completeStep2 - doit mapper tous les champs financiers dans l'entité")
+    void completeStep2_shouldMapAllFinancialFields() {
+        // Arrange
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        creditFolderService.completeStep2(1L, validStep2Request());
+
+        // Assert
+        ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
+        verify(creditFolderRepository).save(captor.capture());
+
+        CreditFolder captured = captor.getValue();
+        assertThat(captured.getRequestedAmount()).isEqualByComparingTo(new BigDecimal("15000.000"));
+        assertThat(captured.getDurationInMonths()).isEqualTo(48);
+        assertThat(captured.getAnnualRate()).isEqualByComparingTo(new BigDecimal("0.0750"));
+        assertThat(captured.getPersonalContribution()).isEqualByComparingTo(new BigDecimal("2000.000"));
+        assertThat(captured.getNetMonthlyIncome()).isEqualByComparingTo(new BigDecimal("3500.000"));
+        assertThat(captured.getMonthlyCharges()).isEqualByComparingTo(new BigDecimal("500.000"));
+        assertThat(captured.getStep2Complete()).isTrue();
+    }
+
+    @Test
+    @DisplayName("completeStep2 - doit lancer ResourceNotFoundException si dossier introuvable")
+    void completeStep2_shouldThrowResourceNotFoundException_whenFolderNotFound() {
+        // Arrange
+        when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatThrownBy(() -> creditFolderService.completeStep2(99L, validStep2Request()))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
 

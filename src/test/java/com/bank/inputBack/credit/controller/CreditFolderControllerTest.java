@@ -5,6 +5,7 @@ import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
 import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
+import com.bank.inputBack.credit.dto.CreditFolderStep2Request;
 import com.bank.inputBack.credit.enums.CreditType;
 import com.bank.inputBack.credit.enums.FolderStatus;
 import com.bank.inputBack.credit.service.ICreditFolderService;
@@ -274,6 +275,122 @@ class CreditFolderControllerTest {
         mockMvc.perform(put("/api/dossiers-credit/99/etape1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(step1Request)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value(containsString("99")));
+    }
+
+    // ─────────────────────────────────────────────
+    //  PUT /api/dossiers-credit/{id}/etape2
+    // ─────────────────────────────────────────────
+
+    private CreditFolderStep2Request validStep2Request() {
+        return CreditFolderStep2Request.builder()
+                .requestedAmount(new BigDecimal("15000.000"))
+                .durationInMonths(48)
+                .annualRate(new BigDecimal("0.0750"))
+                .personalContribution(new BigDecimal("2000.000"))
+                .netMonthlyIncome(new BigDecimal("3500.000"))
+                .monthlyCharges(new BigDecimal("500.000"))
+                .build();
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape2 - doit retourner 200 et step2Complete à true")
+    void completeStep2_shouldReturn200_withStep2CompleteTrue() throws Exception {
+        // Arrange
+        CreditFolderResponse step2Response = sampleResponse.toBuilder()
+                .step1Complete(true)
+                .step2Complete(true)
+                .requestedAmount(new BigDecimal("15000.000"))
+                .durationInMonths(48)
+                .build();
+
+        when(creditFolderService.completeStep2(eq(1L), any(CreditFolderStep2Request.class)))
+                .thenReturn(step2Response);
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/1/etape2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validStep2Request())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.step2Complete").value(true))
+                .andExpect(jsonPath("$.requestedAmount").value(15000.000))
+                .andExpect(jsonPath("$.durationInMonths").value(48));
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape2 - doit retourner 400 si requestedAmount est négatif")
+    void completeStep2_shouldReturn400_whenRequestedAmountNegative() throws Exception {
+        // Arrange
+        CreditFolderStep2Request invalid = validStep2Request().toBuilder()
+                .requestedAmount(new BigDecimal("-1"))
+                .build();
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/1/etape2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalid)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape2 - doit retourner 400 si requestedAmount manquant")
+    void completeStep2_shouldReturn400_whenRequestedAmountMissing() throws Exception {
+        // Arrange
+        CreditFolderStep2Request invalid = validStep2Request().toBuilder()
+                .requestedAmount(null)
+                .build();
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/1/etape2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalid)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape2 - doit retourner 400 si durationInMonths négatif")
+    void completeStep2_shouldReturn400_whenDurationNegative() throws Exception {
+        // Arrange
+        CreditFolderStep2Request invalid = validStep2Request().toBuilder()
+                .durationInMonths(-1)
+                .build();
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/1/etape2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalid)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape2 - doit retourner 400 si netMonthlyIncome négatif")
+    void completeStep2_shouldReturn400_whenNetMonthlyIncomeNegative() throws Exception {
+        // Arrange
+        CreditFolderStep2Request invalid = validStep2Request().toBuilder()
+                .netMonthlyIncome(new BigDecimal("-100"))
+                .build();
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/1/etape2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalid)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("PUT /api/dossiers-credit/{id}/etape2 - doit retourner 404 si dossier introuvable")
+    void completeStep2_shouldReturn404_whenFolderNotFound() throws Exception {
+        // Arrange
+        when(creditFolderService.completeStep2(eq(99L), any(CreditFolderStep2Request.class)))
+                .thenThrow(new ResourceNotFoundException("Dossier crédit introuvable avec l'id : 99"));
+
+        // Act & Assert
+        mockMvc.perform(put("/api/dossiers-credit/99/etape2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validStep2Request())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value(containsString("99")));

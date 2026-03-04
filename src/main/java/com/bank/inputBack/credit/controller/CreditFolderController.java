@@ -4,6 +4,7 @@ import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
 import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
+import com.bank.inputBack.credit.dto.CreditFolderStep2Request;
 import com.bank.inputBack.credit.service.ICreditFolderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,5 +44,16 @@ public class CreditFolderController {
             @PathVariable Long id,
             @Valid @RequestBody CreditFolderStep1Request request) {
         return ResponseEntity.ok(creditFolderService.completeStep1(id, request));
+    }
+
+    /**
+     * PUT /api/dossiers-credit/{id}/etape2
+     * Valide l'étape 2 (infos financières) et passe step2Complete à true.
+     */
+    @PutMapping("/{id}/etape2")
+    public ResponseEntity<CreditFolderResponse> completeStep2(
+            @PathVariable Long id,
+            @Valid @RequestBody CreditFolderStep2Request request) {
+        return ResponseEntity.ok(creditFolderService.completeStep2(id, request));
     }
 }

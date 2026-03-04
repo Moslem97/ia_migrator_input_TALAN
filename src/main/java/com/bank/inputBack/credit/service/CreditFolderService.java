@@ -5,6 +5,7 @@ import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
 import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
+import com.bank.inputBack.credit.dto.CreditFolderStep2Request;
 import com.bank.inputBack.credit.entity.CreditFolder;
 import com.bank.inputBack.credit.enums.FolderStatus;
 import com.bank.inputBack.credit.repository.CreditFolderRepository;
@@ -71,6 +72,25 @@ public class CreditFolderService implements ICreditFolderService {
         folder.setClientId(request.getClientId());
         folder.setTypeCredit(request.getTypeCredit());
         folder.setStep1Complete(true);
+
+        CreditFolder updated = creditFolderRepository.save(folder);
+        return toResponse(updated);
+    }
+
+    @Override
+    @Transactional
+    public CreditFolderResponse completeStep2(Long id, CreditFolderStep2Request request) {
+        CreditFolder folder = creditFolderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dossier crédit introuvable avec l'id : " + id));
+
+        folder.setRequestedAmount(request.getRequestedAmount());
+        folder.setDurationInMonths(request.getDurationInMonths());
+        folder.setAnnualRate(request.getAnnualRate());
+        folder.setPersonalContribution(request.getPersonalContribution());
+        folder.setNetMonthlyIncome(request.getNetMonthlyIncome());
+        folder.setMonthlyCharges(request.getMonthlyCharges());
+        folder.setStep2Complete(true);
 
         CreditFolder updated = creditFolderRepository.save(folder);
         return toResponse(updated);
