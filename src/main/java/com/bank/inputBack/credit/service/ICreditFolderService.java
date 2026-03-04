@@ -4,6 +4,7 @@ import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
 import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
+import com.bank.inputBack.credit.dto.CreditFolderStep2Request;
 
 import java.util.List;
 
@@ -16,4 +17,6 @@ public interface ICreditFolderService {
     CreditFolderResponse findById(Long id);
 
     CreditFolderResponse completeStep1(Long id, CreditFolderStep1Request request);
+
+    CreditFolderResponse completeStep2(Long id, CreditFolderStep2Request request);
 }
