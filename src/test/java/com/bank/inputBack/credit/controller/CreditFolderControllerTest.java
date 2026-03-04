@@ -1,5 +1,7 @@
 package com.bank.inputBack.credit.controller;
 
+import com.bank.inputBack.auth.service.jwt.UserService;
+import com.bank.inputBack.auth.utils.JwtUtil;
 import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
@@ -40,6 +42,12 @@ class CreditFolderControllerTest {
 
     @MockitoBean
     private ICreditFolderService creditFolderService;
+
+    @MockitoBean
+    private UserService userService;
+
+    @MockitoBean
+    private JwtUtil jwtUtil;
 
     @Autowired
     private ObjectMapper objectMapper;
