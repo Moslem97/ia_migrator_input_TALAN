@@ -61,6 +61,14 @@ public class ClientServiceImpl implements ClientService {
         return toResponse(clientRepository.save(client));
     }
 
+    @Override
+    public void deleteClient(Long id) {
+        if (!clientRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Client with id " + id + " not found");
+        }
+        clientRepository.deleteById(id);
+    }
+
     private ClientResponse toResponse(Client c) {
         return ClientResponse.builder()
                 .id(c.getId())
