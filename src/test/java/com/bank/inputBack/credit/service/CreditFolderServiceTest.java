@@ -2,6 +2,7 @@ package com.bank.inputBack.credit.service;
 
 import com.bank.inputBack.common.exception.ConflictException;
 import com.bank.inputBack.common.exception.ResourceNotFoundException;
+import com.bank.inputBack.credit.dto.BankActionRefuserRequest;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
@@ -596,5 +597,96 @@ class CreditFolderServiceTest {
         ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
         verify(creditFolderRepository).save(captor.capture());
         assertThat(captor.getValue().getFolderStatus()).isEqualTo(FolderStatus.SUBMITTED);
+    }
+
+    // ──────────────────────────────────────────
+    //  Bank actions: demarrerTraitement, valider, refuser, annuler
+    // ──────────────────────────────────────────
+
+    @Test
+    @DisplayName("demarrerTraitement - passe à IN_PROGRESS si SUBMITTED")
+    void demarrerTraitement_shouldSetInProgress() {
+        CreditFolder folder = buildReadyFolder();
+        folder.setFolderStatus(FolderStatus.SUBMITTED);
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
+        CreditFolderResponse resp = creditFolderService.demarrerTraitement(1L);
+        assertThat(resp.getFolderStatus()).isEqualTo(FolderStatus.IN_PROGRESS);
+    }
+
+    @Test
+    @DisplayName("demarrerTraitement - refuse si pas SUBMITTED")
+    void demarrerTraitement_shouldThrowIfNotSubmitted() {
+        CreditFolder folder = buildReadyFolder();
+        folder.setFolderStatus(FolderStatus.DRAFT);
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        assertThatThrownBy(() -> creditFolderService.demarrerTraitement(1L)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    @DisplayName("valider - passe à APPROVED si IN_PROGRESS")
+    void valider_shouldSetApproved() {
+        CreditFolder folder = buildReadyFolder();
+        folder.setFolderStatus(FolderStatus.IN_PROGRESS);
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
+        CreditFolderResponse resp = creditFolderService.valider(1L);
+        assertThat(resp.getFolderStatus()).isEqualTo(FolderStatus.APPROVED);
+    }
+
+    @Test
+    @DisplayName("valider - refuse si pas IN_PROGRESS")
+    void valider_shouldThrowIfNotInProgress() {
+        CreditFolder folder = buildReadyFolder();
+        folder.setFolderStatus(FolderStatus.SUBMITTED);
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        assertThatThrownBy(() -> creditFolderService.valider(1L)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    @DisplayName("refuser - passe à REJECTED et enregistre motif si IN_PROGRESS")
+    void refuser_shouldSetRejectedAndMotif() {
+        CreditFolder folder = buildReadyFolder();
+        folder.setFolderStatus(FolderStatus.IN_PROGRESS);
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
+        BankActionRefuserRequest req = BankActionRefuserRequest.builder().motif("Non solvable").build();
+        CreditFolderResponse resp = creditFolderService.refuser(1L, req);
+        assertThat(resp.getFolderStatus()).isEqualTo(FolderStatus.REJECTED);
+        assertThat(resp.getMotifRefus()).isEqualTo("Non solvable");
+    }
+
+    @Test
+    @DisplayName("refuser - refuse si pas IN_PROGRESS")
+    void refuser_shouldThrowIfNotInProgress() {
+        CreditFolder folder = buildReadyFolder();
+        folder.setFolderStatus(FolderStatus.SUBMITTED);
+        when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        BankActionRefuserRequest req = BankActionRefuserRequest.builder().motif("Non solvable").build();
+        assertThatThrownBy(() -> creditFolderService.refuser(1L, req)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    @DisplayName("annuler - passe à CANCELLED si DRAFT/SUBMITTED/IN_PROGRESS")
+    void annuler_shouldSetCancelled() {
+        for (FolderStatus status : List.of(FolderStatus.DRAFT, FolderStatus.SUBMITTED, FolderStatus.IN_PROGRESS)) {
+            CreditFolder folder = buildReadyFolder();
+            folder.setFolderStatus(status);
+            when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
+            when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
+            CreditFolderResponse resp = creditFolderService.annuler(1L);
+            assertThat(resp.getFolderStatus()).isEqualTo(FolderStatus.CANCELLED);
+        }
+    }
+
+    @Test
+    @DisplayName("annuler - refuse si déjà APPROVED/REJECTED/CANCELLED")
+    void annuler_shouldThrowIfFinalStatus() {
+        for (FolderStatus status : List.of(FolderStatus.APPROVED, FolderStatus.REJECTED, FolderStatus.CANCELLED)) {
+            CreditFolder folder = buildReadyFolder();
+            folder.setFolderStatus(status);
+            when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
+            assertThatThrownBy(() -> creditFolderService.annuler(1L)).isInstanceOf(ConflictException.class);
+        }
     }
 }

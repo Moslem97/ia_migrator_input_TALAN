@@ -59,6 +59,9 @@ public class CreditFolder {
     private Boolean step2Complete;
     private Boolean step3Complete;
 
+    @Column(length = 500)
+    private String motifRefus;
+
     private LocalDateTime creationDate;
     private LocalDateTime lastUpdateDate;
 

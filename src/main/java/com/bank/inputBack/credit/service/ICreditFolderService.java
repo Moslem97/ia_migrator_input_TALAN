@@ -1,5 +1,6 @@
 package com.bank.inputBack.credit.service;
 
+import com.bank.inputBack.credit.dto.BankActionRefuserRequest;
 import com.bank.inputBack.credit.dto.CreditFolderIdResponse;
 import com.bank.inputBack.credit.dto.CreditFolderRequest;
 import com.bank.inputBack.credit.dto.CreditFolderResponse;
@@ -21,4 +22,12 @@ public interface ICreditFolderService {
     CreditFolderResponse completeStep2(Long id, CreditFolderStep2Request request);
 
     CreditFolderResponse submitFolder(Long id);
+
+    CreditFolderResponse demarrerTraitement(Long id);
+
+    CreditFolderResponse valider(Long id);
+
+    CreditFolderResponse refuser(Long id, BankActionRefuserRequest request);
+
+    CreditFolderResponse annuler(Long id);
 }
