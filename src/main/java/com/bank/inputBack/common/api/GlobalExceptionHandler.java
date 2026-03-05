@@ -35,8 +35,8 @@ public class GlobalExceptionHandler {
                 .distinct()
                 .map(f -> f + " is invalid")
                 .collect(Collectors.joining(", "));
-        if (msg.isBlank()) msg = "Validation error";
-        return buildError(HttpStatus.BAD_REQUEST, msg, request.getRequestURI());
+        String message = msg.isBlank() ? "Validation error" : msg;
+        return buildError(HttpStatus.BAD_REQUEST, message, request.getRequestURI());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

@@ -16,11 +16,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class CreditFolderService implements ICreditFolderService {
+
+    private static final String DOSSIER_NOT_FOUND = "Dossier crédit introuvable avec l'id : ";
 
     private final CreditFolderRepository creditFolderRepository;
 
@@ -52,7 +53,7 @@ public class CreditFolderService implements ICreditFolderService {
         return creditFolderRepository.findAll()
                 .stream()
                 .map(this::toResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -60,7 +61,7 @@ public class CreditFolderService implements ICreditFolderService {
     public CreditFolderResponse findById(Long id) {
         CreditFolder folder = creditFolderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Dossier crédit introuvable avec l'id : " + id));
+                        DOSSIER_NOT_FOUND + id));
         return toResponse(folder);
     }
 
@@ -69,7 +70,7 @@ public class CreditFolderService implements ICreditFolderService {
     public CreditFolderResponse completeStep1(Long id, CreditFolderStep1Request request) {
         CreditFolder folder = creditFolderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Dossier crédit introuvable avec l'id : " + id));
+                        DOSSIER_NOT_FOUND + id));
 
         folder.setClientId(request.getClientId());
         folder.setTypeCredit(request.getTypeCredit());
@@ -84,7 +85,7 @@ public class CreditFolderService implements ICreditFolderService {
     public CreditFolderResponse completeStep2(Long id, CreditFolderStep2Request request) {
         CreditFolder folder = creditFolderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Dossier crédit introuvable avec l'id : " + id));
+                        DOSSIER_NOT_FOUND + id));
 
         folder.setRequestedAmount(request.getRequestedAmount());
         folder.setDurationInMonths(request.getDurationInMonths());
@@ -103,7 +104,7 @@ public class CreditFolderService implements ICreditFolderService {
     public CreditFolderResponse submitFolder(Long id) {
         CreditFolder folder = creditFolderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Dossier crédit introuvable avec l'id : " + id));
+                        DOSSIER_NOT_FOUND + id));
 
         if (folder.getFolderStatus() != FolderStatus.DRAFT) {
             throw new ConflictException(
@@ -133,7 +134,7 @@ public class CreditFolderService implements ICreditFolderService {
     public CreditFolderResponse demarrerTraitement(Long id) {
         CreditFolder folder = creditFolderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Dossier crédit introuvable avec l'id : " + id));
+                        DOSSIER_NOT_FOUND + id));
 
         if (folder.getFolderStatus() != FolderStatus.SUBMITTED) {
             throw new ConflictException(
@@ -150,7 +151,7 @@ public class CreditFolderService implements ICreditFolderService {
     public CreditFolderResponse valider(Long id) {
         CreditFolder folder = creditFolderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Dossier crédit introuvable avec l'id : " + id));
+                        DOSSIER_NOT_FOUND + id));
 
         if (folder.getFolderStatus() != FolderStatus.IN_PROGRESS) {
             throw new ConflictException(
@@ -167,7 +168,7 @@ public class CreditFolderService implements ICreditFolderService {
     public CreditFolderResponse refuser(Long id, BankActionRefuserRequest request) {
         CreditFolder folder = creditFolderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Dossier crédit introuvable avec l'id : " + id));
+                        DOSSIER_NOT_FOUND + id));
 
         if (folder.getFolderStatus() != FolderStatus.IN_PROGRESS) {
             throw new ConflictException(
@@ -185,7 +186,7 @@ public class CreditFolderService implements ICreditFolderService {
     public CreditFolderResponse annuler(Long id) {
         CreditFolder folder = creditFolderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Dossier crédit introuvable avec l'id : " + id));
+                        DOSSIER_NOT_FOUND + id));
 
         if (folder.getFolderStatus() == FolderStatus.APPROVED
                 || folder.getFolderStatus() == FolderStatus.REJECTED
