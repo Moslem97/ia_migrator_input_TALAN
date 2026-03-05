@@ -41,8 +41,6 @@ class DocumentControllerTest {
     @MockitoBean
     private JwtUtil jwtUtil;
 
-    @Autowired
-
     private DocumentResponse doc1;
     private DocumentResponse doc2;
 
