@@ -12,6 +12,7 @@ import com.bank.inputBack.credit.entity.CreditFolder;
 import com.bank.inputBack.credit.entity.DocumentFolder;
 import com.bank.inputBack.credit.enums.CreditType;
 import com.bank.inputBack.credit.enums.FolderStatus;
+import com.bank.inputBack.client.repository.ClientRepository;
 import com.bank.inputBack.credit.repository.CreditFolderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,6 +38,9 @@ class CreditFolderServiceTest {
  
     @Mock
     private CreditFolderRepository creditFolderRepository;
+
+    @Mock
+    private ClientRepository clientRepository;
 
     @InjectMocks
     private CreditFolderService creditFolderService;
@@ -82,6 +86,8 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("createDraft - doit sauvegarder le dossier et retourner son id")
     void createDraft_shouldSaveAndReturnId() {
+
+        when(clientRepository.existsById(1L)).thenReturn(true);
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
         CreditFolderIdResponse response = creditFolderService.createDraft(validRequest);
         assertThat(response.getId()).isEqualTo(1L);
@@ -91,6 +97,7 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("createDraft - doit forcer le statut DRAFT à la création")
     void createDraft_shouldForceDraftStatus() {
+        when(clientRepository.existsById(1L)).thenReturn(true);
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
         creditFolderService.createDraft(validRequest);
         ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
@@ -101,6 +108,7 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("createDraft - doit mapper correctement tous les champs de la requête")
     void createDraft_shouldMapAllFields() {
+        when(clientRepository.existsById(1L)).thenReturn(true);
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
         creditFolderService.createDraft(validRequest);
         ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);

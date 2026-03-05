@@ -1,5 +1,6 @@
 package com.bank.inputBack.credit.service;
 
+import com.bank.inputBack.client.repository.ClientRepository;
 import com.bank.inputBack.common.exception.ConflictException;
 import com.bank.inputBack.common.exception.ResourceNotFoundException;
 import com.bank.inputBack.credit.dto.BankActionRefuserRequest;
@@ -24,12 +25,21 @@ public class CreditFolderService implements ICreditFolderService {
     private static final String DOSSIER_NOT_FOUND = "Dossier crédit introuvable avec l'id : ";
 
     private final CreditFolderRepository creditFolderRepository;
+    private final ClientRepository clientRepository;
 
     @Override
     @Transactional
     public CreditFolderIdResponse createDraft(CreditFolderRequest request) {
+        Long clientId = request.getClientId();
+        if (clientId == null) {
+            throw new ResourceNotFoundException("L'identifiant du client est obligatoire");
+        }
+        if (!clientRepository.existsById(clientId)) {
+            throw new ResourceNotFoundException("Client introuvable avec l'id : " + clientId);
+        }
+
         CreditFolder folder = CreditFolder.builder()
-                .clientId(request.getClientId())
+                .clientId(clientId)
                 .typeCredit(request.getTypeCredit())
                 .folderStatus(FolderStatus.DRAFT)
                 .agency(request.getAgency())
@@ -40,7 +50,6 @@ public class CreditFolderService implements ICreditFolderService {
                 .netMonthlyIncome(request.getNetMonthlyIncome())
                 .monthlyCharges(request.getMonthlyCharges())
                 .build();
-
         CreditFolder saved = creditFolderRepository.save(folder);
         return CreditFolderIdResponse.builder()
                 .id(saved.getId())
