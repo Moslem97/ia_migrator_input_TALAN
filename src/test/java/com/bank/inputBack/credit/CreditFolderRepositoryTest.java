@@ -43,13 +43,8 @@ class CreditFolderRepositoryTest {
     @Test
     @DisplayName("save - doit persister un dossier crédit et lui attribuer un id")
     void save_shouldPersistFolderAndAssignId() {
-        // Arrange
         CreditFolder folder = buildFolder(1L, CreditType.PERSONAL, FolderStatus.DRAFT);
-
-        // Act
         CreditFolder saved = creditFolderRepository.save(folder);
-
-        // Assert
         assertThat(saved.getId()).isNotNull().isPositive();
         assertThat(saved.getClientId()).isEqualTo(1L);
         assertThat(saved.getTypeCredit()).isEqualTo(CreditType.PERSONAL);
@@ -59,14 +54,9 @@ class CreditFolderRepositoryTest {
     @Test
     @DisplayName("findById - doit retourner le dossier quand l'id existe")
     void findById_shouldReturnFolder_whenExists() {
-        // Arrange
         CreditFolder saved = creditFolderRepository.save(
                 buildFolder(2L, CreditType.AUTO, FolderStatus.DRAFT));
-
-        // Act
         Optional<CreditFolder> result = creditFolderRepository.findById(saved.getId());
-
-        // Assert
         assertThat(result).isPresent();
         assertThat(result.get().getClientId()).isEqualTo(2L);
         assertThat(result.get().getTypeCredit()).isEqualTo(CreditType.AUTO);
@@ -75,39 +65,26 @@ class CreditFolderRepositoryTest {
     @Test
     @DisplayName("findById - doit retourner vide quand l'id est inexistant")
     void findById_shouldReturnEmpty_whenNotFound() {
-        // Act
         Optional<CreditFolder> result = creditFolderRepository.findById(999L);
-
-        // Assert
         assertThat(result).isEmpty();
     }
 
     @Test
     @DisplayName("findAll - doit retourner tous les dossiers sauvegardés")
     void findAll_shouldReturnAllSavedFolders() {
-        // Arrange
         creditFolderRepository.save(buildFolder(1L, CreditType.PERSONAL, FolderStatus.DRAFT));
         creditFolderRepository.save(buildFolder(2L, CreditType.MORTGAGE, FolderStatus.SUBMITTED));
-
-        // Act
         List<CreditFolder> all = creditFolderRepository.findAll();
-
-        // Assert
         assertThat(all).hasSizeGreaterThanOrEqualTo(2);
     }
 
     @Test
     @DisplayName("findByClientId - doit retourner les dossiers du client correspondant")
     void findByClientId_shouldReturnFolders_forGivenClient() {
-        // Arrange
         creditFolderRepository.save(buildFolder(10L, CreditType.PERSONAL, FolderStatus.DRAFT));
         creditFolderRepository.save(buildFolder(10L, CreditType.AUTO, FolderStatus.SUBMITTED));
         creditFolderRepository.save(buildFolder(20L, CreditType.BUSINESS, FolderStatus.DRAFT));
-
-        // Act
         List<CreditFolder> result = creditFolderRepository.findByClientId(10L);
-
-        // Assert
         assertThat(result).hasSize(2);
         assertThat(result).allMatch(f -> f.getClientId().equals(10L));
     }
@@ -115,14 +92,9 @@ class CreditFolderRepositoryTest {
     @Test
     @DisplayName("findByFolderStatus - doit retourner uniquement les dossiers DRAFT")
     void findByFolderStatus_shouldReturnOnlyDraftFolders() {
-        // Arrange
         creditFolderRepository.save(buildFolder(1L, CreditType.PERSONAL, FolderStatus.DRAFT));
         creditFolderRepository.save(buildFolder(2L, CreditType.AUTO, FolderStatus.APPROVED));
-
-        // Act
         List<CreditFolder> drafts = creditFolderRepository.findByFolderStatus(FolderStatus.DRAFT);
-
-        // Assert
         assertThat(drafts).isNotEmpty();
         assertThat(drafts).allMatch(f -> f.getFolderStatus() == FolderStatus.DRAFT);
     }

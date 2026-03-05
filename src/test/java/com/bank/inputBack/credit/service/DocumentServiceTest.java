@@ -69,25 +69,16 @@ class DocumentServiceTest {
                 .build();
     }
 
-    // ──────────────────────────────────────────
-    //  uploadDocuments
-    // ──────────────────────────────────────────
-
     @Test
     @DisplayName("uploadDocuments - doit stocker les fichiers et persister les métadonnées")
     void uploadDocuments_shouldStoreFilesAndPersistMetadata() {
-        // Arrange
         MockMultipartFile file = new MockMultipartFile(
                 "files", "contrat.pdf", MediaType.APPLICATION_PDF_VALUE, "content".getBytes());
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(folder));
         when(storageService.store(eq(1L), any())).thenReturn("1/uuid_contrat.pdf");
         when(documentFolderRepository.save(any(DocumentFolder.class))).thenReturn(savedDoc);
-
-        // Act
         List<DocumentResponse> result = documentService.uploadDocuments(1L, List.of(file));
-
-        // Assert
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getFileName()).isEqualTo("contrat.pdf");
         assertThat(result.get(0).getStoragePath()).isEqualTo("1/uuid_contrat.pdf");
@@ -98,7 +89,6 @@ class DocumentServiceTest {
     @Test
     @DisplayName("uploadDocuments - doit stocker plusieurs fichiers en une seule requête")
     void uploadDocuments_shouldHandleMultipleFiles() {
-        // Arrange
         MockMultipartFile file1 = new MockMultipartFile(
                 "files", "f1.pdf", MediaType.APPLICATION_PDF_VALUE, "c1".getBytes());
         MockMultipartFile file2 = new MockMultipartFile(
@@ -116,11 +106,7 @@ class DocumentServiceTest {
         when(documentFolderRepository.save(any(DocumentFolder.class)))
                 .thenReturn(savedDoc)
                 .thenReturn(doc2);
-
-        // Act
         List<DocumentResponse> result = documentService.uploadDocuments(1L, List.of(file1, file2));
-
-        // Assert
         assertThat(result).hasSize(2);
         verify(storageService, times(2)).store(eq(1L), any());
         verify(documentFolderRepository, times(2)).save(any(DocumentFolder.class));
@@ -129,7 +115,6 @@ class DocumentServiceTest {
     @Test
     @DisplayName("uploadDocuments - doit mapper correctement fileName et storagePath")
     void uploadDocuments_shouldSetCorrectFileNameAndStoragePath() {
-        // Arrange
         MockMultipartFile file = new MockMultipartFile(
                 "files", "contrat.pdf", MediaType.APPLICATION_PDF_VALUE, "content".getBytes());
 
@@ -141,10 +126,8 @@ class DocumentServiceTest {
             return d;
         });
 
-        // Act
         documentService.uploadDocuments(1L, List.of(file));
 
-        // Assert
         ArgumentCaptor<DocumentFolder> captor = ArgumentCaptor.forClass(DocumentFolder.class);
         verify(documentFolderRepository).save(captor.capture());
         assertThat(captor.getValue().getFileName()).isEqualTo("contrat.pdf");
@@ -155,12 +138,10 @@ class DocumentServiceTest {
     @Test
     @DisplayName("uploadDocuments - doit lancer ResourceNotFoundException si dossier introuvable")
     void uploadDocuments_shouldThrowResourceNotFoundException_whenFolderNotFound() {
-        // Arrange
         MockMultipartFile file = new MockMultipartFile(
                 "files", "doc.pdf", MediaType.APPLICATION_PDF_VALUE, "content".getBytes());
         when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
 
-        // Act & Assert
         assertThatThrownBy(() -> documentService.uploadDocuments(99L, List.of(file)))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
@@ -169,21 +150,12 @@ class DocumentServiceTest {
         verify(documentFolderRepository, never()).save(any());
     }
 
-    // ──────────────────────────────────────────
-    //  listDocuments
-    // ──────────────────────────────────────────
-
     @Test
     @DisplayName("listDocuments - doit retourner la liste des documents du dossier")
     void listDocuments_shouldReturnAllDocumentsForFolder() {
-        // Arrange
         when(creditFolderRepository.existsById(1L)).thenReturn(true);
         when(documentFolderRepository.findByFolderId(1L)).thenReturn(List.of(savedDoc));
-
-        // Act
         List<DocumentResponse> result = documentService.listDocuments(1L);
-
-        // Assert
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getId()).isEqualTo(1L);
         assertThat(result.get(0).getFileName()).isEqualTo("contrat.pdf");
@@ -192,45 +164,32 @@ class DocumentServiceTest {
     @Test
     @DisplayName("listDocuments - doit retourner une liste vide si aucun document")
     void listDocuments_shouldReturnEmptyList_whenNoDocuments() {
-        // Arrange
         when(creditFolderRepository.existsById(1L)).thenReturn(true);
         when(documentFolderRepository.findByFolderId(1L)).thenReturn(List.of());
 
-        // Act
         List<DocumentResponse> result = documentService.listDocuments(1L);
 
-        // Assert
         assertThat(result).isEmpty();
     }
 
     @Test
     @DisplayName("listDocuments - doit lancer ResourceNotFoundException si dossier introuvable")
     void listDocuments_shouldThrowResourceNotFoundException_whenFolderNotFound() {
-        // Arrange
         when(creditFolderRepository.existsById(99L)).thenReturn(false);
 
-        // Act & Assert
         assertThatThrownBy(() -> documentService.listDocuments(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
     }
 
-    // ──────────────────────────────────────────
-    //  deleteDocument
-    // ──────────────────────────────────────────
-
     @Test
     @DisplayName("deleteDocument - doit supprimer le fichier et la métadonnée en DB")
     void deleteDocument_shouldDeleteFileAndRecord() {
-        // Arrange
+
         when(creditFolderRepository.existsById(1L)).thenReturn(true);
         when(documentFolderRepository.findById(1L)).thenReturn(Optional.of(savedDoc));
         doNothing().when(storageService).delete(anyString());
-
-        // Act
         documentService.deleteDocument(1L, 1L);
-
-        // Assert
         verify(storageService).delete("1/uuid_contrat.pdf");
         verify(documentFolderRepository).delete(savedDoc);
     }
@@ -238,10 +197,7 @@ class DocumentServiceTest {
     @Test
     @DisplayName("deleteDocument - doit lancer ResourceNotFoundException si dossier introuvable")
     void deleteDocument_shouldThrowResourceNotFoundException_whenFolderNotFound() {
-        // Arrange
         when(creditFolderRepository.existsById(99L)).thenReturn(false);
-
-        // Act & Assert
         assertThatThrownBy(() -> documentService.deleteDocument(99L, 1L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
@@ -253,11 +209,8 @@ class DocumentServiceTest {
     @Test
     @DisplayName("deleteDocument - doit lancer ResourceNotFoundException si document introuvable")
     void deleteDocument_shouldThrowResourceNotFoundException_whenDocumentNotFound() {
-        // Arrange
         when(creditFolderRepository.existsById(1L)).thenReturn(true);
         when(documentFolderRepository.findById(99L)).thenReturn(Optional.empty());
-
-        // Act & Assert
         assertThatThrownBy(() -> documentService.deleteDocument(1L, 99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
@@ -268,7 +221,6 @@ class DocumentServiceTest {
     @Test
     @DisplayName("deleteDocument - doit retourner 404 si le document n'appartient pas au dossier")
     void deleteDocument_shouldThrowResourceNotFoundException_whenDocumentBelongsToAnotherFolder() {
-        // Arrange
         CreditFolder otherFolder = CreditFolder.builder().id(2L).clientId(2L)
                 .typeCredit(CreditType.AUTO).folderStatus(FolderStatus.DRAFT)
                 .step1Complete(false).step2Complete(false).step3Complete(false)
@@ -282,12 +234,9 @@ class DocumentServiceTest {
 
         when(creditFolderRepository.existsById(1L)).thenReturn(true);
         when(documentFolderRepository.findById(5L)).thenReturn(Optional.of(docOfOther));
-
-        // Act & Assert
         assertThatThrownBy(() -> documentService.deleteDocument(1L, 5L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("5");
-
         verify(storageService, never()).delete(any());
     }
 }

@@ -38,7 +38,6 @@ public class LocalStorageService implements StorageService {
             String uniqueName = UUID.randomUUID() + "_" + originalFilename;
             Path destination = dossierDir.resolve(uniqueName);
             Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
-            // Return relative path for portability
             return rootLocation.relativize(destination).toString().replace("\\", "/");
         } catch (IOException e) {
             throw new UncheckedIOException("Impossible de stocker le fichier : " + originalFilename, e);

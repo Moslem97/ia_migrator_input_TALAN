@@ -78,20 +78,13 @@ class CreditFolderServiceTest {
                 .build();
     }
 
-    // ──────────────────────────────────────────
-    //  createDraft
-    // ──────────────────────────────────────────
 
     @Test
     @DisplayName("createDraft - doit sauvegarder le dossier et retourner son id")
     void createDraft_shouldSaveAndReturnId() {
-        // Arrange
+
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
-
-        // Act
         CreditFolderIdResponse response = creditFolderService.createDraft(validRequest);
-
-        // Assert
         assertThat(response.getId()).isEqualTo(1L);
         verify(creditFolderRepository).save(any(CreditFolder.class));
     }
@@ -99,13 +92,8 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("createDraft - doit forcer le statut DRAFT à la création")
     void createDraft_shouldForceDraftStatus() {
-        // Arrange
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
-
-        // Act
         creditFolderService.createDraft(validRequest);
-
-        // Assert
         ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
         verify(creditFolderRepository).save(captor.capture());
         assertThat(captor.getValue().getFolderStatus()).isEqualTo(FolderStatus.DRAFT);
@@ -114,13 +102,8 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("createDraft - doit mapper correctement tous les champs de la requête")
     void createDraft_shouldMapAllFields() {
-        // Arrange
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(savedFolder);
-
-        // Act
         creditFolderService.createDraft(validRequest);
-
-        // Assert
         ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
         verify(creditFolderRepository).save(captor.capture());
 
@@ -131,21 +114,11 @@ class CreditFolderServiceTest {
         assertThat(folder.getRequestedAmount()).isEqualByComparingTo(new BigDecimal("15000.000"));
         assertThat(folder.getDurationInMonths()).isEqualTo(48);
     }
-
-    // ──────────────────────────────────────────
-    //  findAll
-    // ──────────────────────────────────────────
-
     @Test
     @DisplayName("findAll - doit retourner la liste de tous les dossiers")
     void findAll_shouldReturnAllFolders() {
-        // Arrange
         when(creditFolderRepository.findAll()).thenReturn(List.of(savedFolder));
-
-        // Act
         List<CreditFolderResponse> result = creditFolderService.findAll();
-
-        // Assert
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getId()).isEqualTo(1L);
         assertThat(result.get(0).getFolderStatus()).isEqualTo(FolderStatus.DRAFT);
@@ -156,30 +129,15 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("findAll - doit retourner une liste vide si aucun dossier en base")
     void findAll_shouldReturnEmptyList_whenNoneExist() {
-        // Arrange
         when(creditFolderRepository.findAll()).thenReturn(List.of());
-
-        // Act
         List<CreditFolderResponse> result = creditFolderService.findAll();
-
-        // Assert
         assertThat(result).isEmpty();
     }
-
-    // ──────────────────────────────────────────
-    //  findById
-    // ──────────────────────────────────────────
-
     @Test
     @DisplayName("findById - doit retourner le dossier quand l'id existe")
     void findById_shouldReturnFolder_whenExists() {
-        // Arrange
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
-
-        // Act
         CreditFolderResponse response = creditFolderService.findById(1L);
-
-        // Assert
         assertThat(response.getId()).isEqualTo(1L);
         assertThat(response.getClientId()).isEqualTo(1L);
         assertThat(response.getFolderStatus()).isEqualTo(FolderStatus.DRAFT);
@@ -191,10 +149,7 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("findById - doit lancer ResourceNotFoundException quand l'id est inconnu")
     void findById_shouldThrowResourceNotFoundException_whenNotFound() {
-        // Arrange
         when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
-
-        // Act & Assert
         assertThatThrownBy(() -> creditFolderService.findById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
@@ -205,13 +160,8 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("findById - doit mapper tous les champs de l'entité vers le DTO de réponse")
     void findById_shouldMapAllResponseFields() {
-        // Arrange
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
-
-        // Act
         CreditFolderResponse response = creditFolderService.findById(1L);
-
-        // Assert
         assertThat(response.getRequestedAmount()).isEqualByComparingTo(new BigDecimal("15000.000"));
         assertThat(response.getAnnualRate()).isEqualByComparingTo(new BigDecimal("0.0750"));
         assertThat(response.getPersonalContribution()).isEqualByComparingTo(new BigDecimal("2000.000"));
@@ -223,14 +173,10 @@ class CreditFolderServiceTest {
         assertThat(response.getCreationDate()).isEqualTo(LocalDateTime.of(2026, 3, 3, 10, 0));
     }
 
-    // ──────────────────────────────────────────
-    //  completeStep1
-    // ──────────────────────────────────────────
 
     @Test
     @DisplayName("completeStep1 - doit mettre step1Complete à true et retourner le dossier mis à jour")
     void completeStep1_shouldSetStep1CompleteTrue_andReturnUpdatedFolder() {
-        // Arrange
         CreditFolderStep1Request step1Request = CreditFolderStep1Request.builder()
                 .clientId(1L)
                 .typeCredit(CreditType.PERSONAL)
@@ -250,11 +196,7 @@ class CreditFolderServiceTest {
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(updatedFolder);
-
-        // Act
         CreditFolderResponse response = creditFolderService.completeStep1(1L, step1Request);
-
-        // Assert
         assertThat(response.getStep1Complete()).isTrue();
         assertThat(response.getId()).isEqualTo(1L);
         assertThat(response.getTypeCredit()).isEqualTo(CreditType.PERSONAL);
@@ -265,7 +207,6 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("completeStep1 - doit mettre à jour clientId et typeCredit dans l'entité")
     void completeStep1_shouldUpdateClientIdAndTypeCredit() {
-        // Arrange
         CreditFolderStep1Request step1Request = CreditFolderStep1Request.builder()
                 .clientId(42L)
                 .typeCredit(CreditType.MORTGAGE)
@@ -273,11 +214,7 @@ class CreditFolderServiceTest {
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
         when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        // Act
         creditFolderService.completeStep1(1L, step1Request);
-
-        // Assert
         ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
         verify(creditFolderRepository).save(captor.capture());
 
@@ -290,15 +227,12 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("completeStep1 - doit lancer ResourceNotFoundException si dossier introuvable")
     void completeStep1_shouldThrowResourceNotFoundException_whenFolderNotFound() {
-        // Arrange
         CreditFolderStep1Request step1Request = CreditFolderStep1Request.builder()
                 .clientId(1L)
                 .typeCredit(CreditType.PERSONAL)
                 .build();
 
         when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
-
-        // Act & Assert
         assertThatThrownBy(() -> creditFolderService.completeStep1(99L, step1Request))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
@@ -306,9 +240,7 @@ class CreditFolderServiceTest {
         verify(creditFolderRepository, never()).save(any());
     }
 
-    // ──────────────────────────────────────────
-    //  completeStep2
-    // ──────────────────────────────────────────
+
 
     private CreditFolderStep2Request validStep2Request() {
         return CreditFolderStep2Request.builder()
@@ -324,7 +256,6 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("completeStep2 - doit mettre step2Complete à true et retourner le dossier mis à jour")
     void completeStep2_shouldSetStep2CompleteTrue_andReturnUpdatedFolder() {
-        // Arrange
         CreditFolder updatedFolder = CreditFolder.builder()
                 .id(1L)
                 .clientId(1L)
@@ -345,11 +276,7 @@ class CreditFolderServiceTest {
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(updatedFolder);
-
-        // Act
         CreditFolderResponse response = creditFolderService.completeStep2(1L, validStep2Request());
-
-        // Assert
         assertThat(response.getStep2Complete()).isTrue();
         assertThat(response.getRequestedAmount()).isEqualByComparingTo(new BigDecimal("15000.000"));
         assertThat(response.getDurationInMonths()).isEqualTo(48);
@@ -360,14 +287,9 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("completeStep2 - doit mapper tous les champs financiers dans l'entité")
     void completeStep2_shouldMapAllFinancialFields() {
-        // Arrange
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(savedFolder));
         when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        // Act
         creditFolderService.completeStep2(1L, validStep2Request());
-
-        // Assert
         ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
         verify(creditFolderRepository).save(captor.capture());
 
@@ -384,20 +306,14 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("completeStep2 - doit lancer ResourceNotFoundException si dossier introuvable")
     void completeStep2_shouldThrowResourceNotFoundException_whenFolderNotFound() {
-        // Arrange
         when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
 
-        // Act & Assert
         assertThatThrownBy(() -> creditFolderService.completeStep2(99L, validStep2Request()))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
 
         verify(creditFolderRepository, never()).save(any());
     }
-
-    // ──────────────────────────────────────────
-    //  submitFolder
-    // ──────────────────────────────────────────
 
     private CreditFolder buildReadyFolder() {
         DocumentFolder doc = DocumentFolder.builder()
@@ -433,7 +349,6 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("submitFolder - doit passer le statut à SUBMITTED et retourner le dossier mis à jour")
     void submitFolder_shouldSetStatusToSubmitted_andReturnUpdatedFolder() {
-        // Arrange
         CreditFolder readyFolder = buildReadyFolder();
         CreditFolder submittedFolder = CreditFolder.builder()
                 .id(1L)
@@ -456,11 +371,7 @@ class CreditFolderServiceTest {
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(readyFolder));
         when(creditFolderRepository.save(any(CreditFolder.class))).thenReturn(submittedFolder);
-
-        // Act
         CreditFolderResponse response = creditFolderService.submitFolder(1L);
-
-        // Assert
         assertThat(response.getFolderStatus()).isEqualTo(FolderStatus.SUBMITTED);
         assertThat(response.getId()).isEqualTo(1L);
         verify(creditFolderRepository).findById(1L);
@@ -470,10 +381,7 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("submitFolder - doit lancer ResourceNotFoundException si dossier introuvable")
     void submitFolder_shouldThrowResourceNotFoundException_whenFolderNotFound() {
-        // Arrange
         when(creditFolderRepository.findById(99L)).thenReturn(Optional.empty());
-
-        // Act & Assert
         assertThatThrownBy(() -> creditFolderService.submitFolder(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
@@ -484,7 +392,6 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("submitFolder - doit lancer ConflictException si le dossier n'est pas en statut DRAFT")
     void submitFolder_shouldThrowConflictException_whenNotDraft() {
-        // Arrange
         CreditFolder alreadySubmitted = CreditFolder.builder()
                 .id(1L)
                 .clientId(1L)
@@ -497,8 +404,6 @@ class CreditFolderServiceTest {
                 .build();
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(alreadySubmitted));
-
-        // Act & Assert
         assertThatThrownBy(() -> creditFolderService.submitFolder(1L))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("DRAFT");
@@ -509,7 +414,6 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("submitFolder - doit lancer ConflictException si une étape est incomplète")
     void submitFolder_shouldThrowConflictException_whenStepIncomplete() {
-        // Arrange
         CreditFolder incompleteFolder = CreditFolder.builder()
                 .id(1L)
                 .clientId(1L)
@@ -522,8 +426,6 @@ class CreditFolderServiceTest {
                 .build();
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(incompleteFolder));
-
-        // Act & Assert
         assertThatThrownBy(() -> creditFolderService.submitFolder(1L))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("étapes");
@@ -534,7 +436,6 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("submitFolder - doit lancer ConflictException si step1 est incomplète")
     void submitFolder_shouldThrowConflictException_whenStep1Incomplete() {
-        // Arrange
         CreditFolder incompleteFolder = CreditFolder.builder()
                 .id(1L)
                 .clientId(1L)
@@ -547,8 +448,6 @@ class CreditFolderServiceTest {
                 .build();
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(incompleteFolder));
-
-        // Act & Assert
         assertThatThrownBy(() -> creditFolderService.submitFolder(1L))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("étapes");
@@ -559,7 +458,6 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("submitFolder - doit lancer ConflictException si aucun document n'est joint")
     void submitFolder_shouldThrowConflictException_whenNoDocuments() {
-        // Arrange
         CreditFolder noDocsFolder = CreditFolder.builder()
                 .id(1L)
                 .clientId(1L)
@@ -572,8 +470,6 @@ class CreditFolderServiceTest {
                 .build();
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(noDocsFolder));
-
-        // Act & Assert
         assertThatThrownBy(() -> creditFolderService.submitFolder(1L))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("document");
@@ -584,24 +480,16 @@ class CreditFolderServiceTest {
     @Test
     @DisplayName("submitFolder - doit mettre à jour le statut à SUBMITTED dans l'entité persistée")
     void submitFolder_shouldPersistSubmittedStatus() {
-        // Arrange
         CreditFolder readyFolder = buildReadyFolder();
 
         when(creditFolderRepository.findById(1L)).thenReturn(Optional.of(readyFolder));
         when(creditFolderRepository.save(any(CreditFolder.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        // Act
         creditFolderService.submitFolder(1L);
 
-        // Assert
         ArgumentCaptor<CreditFolder> captor = ArgumentCaptor.forClass(CreditFolder.class);
         verify(creditFolderRepository).save(captor.capture());
         assertThat(captor.getValue().getFolderStatus()).isEqualTo(FolderStatus.SUBMITTED);
     }
-
-    // ──────────────────────────────────────────
-    //  Bank actions: demarrerTraitement, valider, refuser, annuler
-    // ──────────────────────────────────────────
 
     @Test
     @DisplayName("demarrerTraitement - passe à IN_PROGRESS si SUBMITTED")

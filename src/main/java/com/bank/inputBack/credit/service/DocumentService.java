@@ -76,7 +76,7 @@ public class DocumentService implements IDocumentService {
         documentFolderRepository.delete(doc);
     }
 
-    // ──────────────────────────────────────────
+
     private DocumentResponse toResponse(DocumentFolder doc) {
         return DocumentResponse.builder()
                 .id(doc.getId())

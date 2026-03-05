@@ -7,7 +7,6 @@ import com.bank.inputBack.credit.dto.CreditFolderResponse;
 import com.bank.inputBack.credit.dto.CreditFolderStep1Request;
 import com.bank.inputBack.credit.dto.CreditFolderStep2Request;
 import com.bank.inputBack.credit.service.ICreditFolderService;
-import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -55,30 +54,21 @@ public class CreditFolderController {
         return ResponseEntity.ok(creditFolderService.submitFolder(id));
     }
 
-    /**
-     * POST /api/dossiers-credit/{id}/demarrer-traitement  — Admin uniquement
-     * Transition : SUBMITTED → IN_PROGRESS
-     */
+    
     @PostMapping("/{id}/demarrer-traitement")
     
     public ResponseEntity<CreditFolderResponse> demarrerTraitement(@PathVariable Long id) {
         return ResponseEntity.ok(creditFolderService.demarrerTraitement(id));
     }
 
-    /**
-     * POST /api/dossiers-credit/{id}/valider  — Admin uniquement
-     * Transition : IN_PROGRESS → APPROVED
-     */
+ 
     @PostMapping("/{id}/valider")
     
     public ResponseEntity<CreditFolderResponse> valider(@PathVariable Long id) {
         return ResponseEntity.ok(creditFolderService.valider(id));
     }
 
-    /**
-     * POST /api/dossiers-credit/{id}/refuser  — Admin uniquement
-     * Transition : IN_PROGRESS → REJECTED  (motif obligatoire)
-     */
+   
     @PostMapping("/{id}/refuser")
     
     public ResponseEntity<CreditFolderResponse> refuser(
@@ -87,10 +77,7 @@ public class CreditFolderController {
         return ResponseEntity.ok(creditFolderService.refuser(id, request));
     }
 
-    /**
-     * POST /api/dossiers-credit/{id}/annuler  — Admin uniquement
-     * Transition : DRAFT | SUBMITTED | IN_PROGRESS → CANCELLED
-     */
+   
     @PostMapping("/{id}/annuler")
     
     public ResponseEntity<CreditFolderResponse> annuler(@PathVariable Long id) {

@@ -198,7 +198,7 @@ public class CreditFolderService implements ICreditFolderService {
         return toResponse(creditFolderRepository.save(folder));
     }
 
-    // ──────────────────────────────────────────
+  
     private CreditFolderResponse toResponse(CreditFolder folder) {
         return CreditFolderResponse.builder()
                 .id(folder.getId())

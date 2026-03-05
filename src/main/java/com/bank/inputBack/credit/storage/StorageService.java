@@ -11,8 +11,6 @@ public interface StorageService {
      */
     String store(Long dossierId, MultipartFile file);
 
-    /**
-     * Deletes the file at the given relative path.
-     */
+
     void delete(String relativePath);
 }
