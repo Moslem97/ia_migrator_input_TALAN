@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.Date;
+
 @Entity
 @Getter
 @Setter
@@ -23,5 +24,6 @@ public class User {
     private String email;
     private String password;
     @JsonFormat(pattern = "yyyy-MM-dd")
-    private Date date_naissance;
+    @Column(name = "date_naissance")
+    private Date dateNaissance;
 }

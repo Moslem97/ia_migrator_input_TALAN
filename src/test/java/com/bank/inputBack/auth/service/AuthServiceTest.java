@@ -41,7 +41,7 @@ class AuthServiceTest {
         signupRequest.setPrenom("Jean");
         signupRequest.setEmail("jean.dupont@example.com");
         signupRequest.setPassword("password123");
-        signupRequest.setDate_naissance(new Date());
+        signupRequest.setDateNaissance(new Date());
     }
 
     @Test
@@ -105,7 +105,7 @@ class AuthServiceTest {
     void createUser_shouldCopyAllProperties_fromSignupRequest() {
         // Arrange
         Date birthDate = new Date();
-        signupRequest.setDate_naissance(birthDate);
+        signupRequest.setDateNaissance(birthDate);
         when(userRepository.existsByEmail(anyString())).thenReturn(false);
         when(passwordEncoder.encode(anyString())).thenReturn("hashed");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -121,6 +121,6 @@ class AuthServiceTest {
         assertEquals("Dupont", savedUser.getNom());
         assertEquals("Jean", savedUser.getPrenom());
         assertEquals("jean.dupont@example.com", savedUser.getEmail());
-        assertEquals(birthDate, savedUser.getDate_naissance());
+        assertEquals(birthDate, savedUser.getDateNaissance());
     }
 }

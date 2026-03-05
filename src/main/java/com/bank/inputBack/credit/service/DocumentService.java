@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -39,7 +38,7 @@ public class DocumentService implements IDocumentService {
                     .build();
             DocumentFolder saved = documentFolderRepository.save(doc);
             return toResponse(saved);
-        }).collect(Collectors.toList());
+        }).toList();
 
         folder.setStep3Complete(true);
         creditFolderRepository.save(folder);
@@ -57,7 +56,7 @@ public class DocumentService implements IDocumentService {
         return documentFolderRepository.findByFolderId(dossierId)
                 .stream()
                 .map(this::toResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override

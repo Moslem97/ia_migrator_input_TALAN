@@ -46,7 +46,7 @@ class SignupControllerTest {
         request.setPrenom("Jean");
         request.setEmail("jean.dupont@example.com");
         request.setPassword("password123");
-        request.setDate_naissance(new Date());
+        request.setDateNaissance(new Date());
         return request;
     }
 

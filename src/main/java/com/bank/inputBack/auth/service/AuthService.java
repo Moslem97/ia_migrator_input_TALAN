@@ -3,17 +3,16 @@ package com.bank.inputBack.auth.service;
 import com.bank.inputBack.auth.dto.SignupRequest;
 import com.bank.inputBack.auth.entity.User;
 import com.bank.inputBack.auth.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
-public class AuthService implements IAuthService{
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+@RequiredArgsConstructor
+public class AuthService implements IAuthService {
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
 
     @Override
