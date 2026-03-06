@@ -27,7 +27,11 @@ public class CreditFolderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
     @GetMapping
-    public ResponseEntity<List<CreditFolderResponse>> findAll() {
+    public ResponseEntity<List<CreditFolderResponse>> findAll(
+            @RequestParam(required = false) Long clientId) {
+        if (clientId != null) {
+            return ResponseEntity.ok(creditFolderService.findByClientId(clientId));
+        }
         return ResponseEntity.ok(creditFolderService.findAll());
     }
     @GetMapping("/{id}")
