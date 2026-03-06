@@ -30,4 +30,6 @@ public interface ICreditFolderService {
     CreditFolderResponse refuser(Long id, BankActionRefuserRequest request);
 
     CreditFolderResponse annuler(Long id);
+
+    List<CreditFolderResponse> findByClientId(Long clientId);
 }

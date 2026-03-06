@@ -191,6 +191,18 @@ public class CreditFolderService implements ICreditFolderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<CreditFolderResponse> findByClientId(Long clientId) {
+        if (!clientRepository.existsById(clientId)) {
+            throw new ResourceNotFoundException("Client introuvable avec l'id : " + clientId);
+        }
+        return creditFolderRepository.findByClientId(clientId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public CreditFolderResponse annuler(Long id) {
         CreditFolder folder = creditFolderRepository.findById(id)
